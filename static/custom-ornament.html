@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Custom Ornament Designer - ADN Creations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Fredoka:wght@500;600;700&family=Luckiest+Guy&family=Pacifico&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; }
   body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; margin:0; background:#faf8f4; color:#1c1a17; }
@@ -69,8 +72,15 @@
     <div class="toolrow">
       <button id="addPhoto">+ Photo</button>
       <button id="addText">+ Text</button>
+      <button id="drawBtn">Draw</button>
       <button id="undoBtn">Undo</button>
       <button id="clearBtn">Clear</button>
+    </div>
+    <div id="drawCtl" style="display:none; margin-top:10px; align-items:center; gap:8px;">
+      <span style="font-size:13px;">Brush</span>
+      <input type="color" id="drawColor" value="#b3261e">
+      <input type="range" id="drawSize" min="1" max="12" step="0.5" value="3" style="flex:1;" title="Brush thickness">
+      <span style="font-size:12px; color:#777;">Draw on the ornament with your mouse or finger. Tap Draw again to stop.</span>
     </div>
     <input type="file" id="file" accept="image/*" style="display:none">
     <div style="margin-top:10px; font-size:13px; color:#555;">Shapes:</div>
@@ -95,6 +105,18 @@
     </div>
     <button class="btn secondary" id="bgPhotoBtn">Use a photo as the background</button>
     <input type="file" id="bgFile" accept="image/*" style="display:none">
+    <div style="margin-top:14px; font-size:13px; color:#555;">Top tab colour (the part with the hole):</div>
+    <div class="swatches" id="tabSwatches" style="margin-top:6px;">
+      <button data-tab="" style="background:repeating-conic-gradient(#ddd 0% 25%, #fff 0% 50%) 0 0/10px 10px;" title="None (clear)"></button>
+      <button data-tab="#ffffff" style="background:#ffffff;"></button>
+      <button data-tab="#b98a1c" style="background:#b98a1c;"></button>
+      <button data-tab="#b3261e" style="background:#b3261e;"></button>
+      <button data-tab="#1d4e89" style="background:#1d4e89;"></button>
+      <button data-tab="#14532d" style="background:#14532d;"></button>
+      <button data-tab="#141210" style="background:#141210;"></button>
+      <input type="color" id="tabCustom" value="#f3ead8" title="Custom colour">
+    </div>
+    <p style="font-size:12px; color:#777; margin:6px 0 0;">You can also drag photos, text and shapes onto the tab itself. The hole is cut out when we make it.</p>
 
     <div id="layerPanel">
       <div class="step" style="margin-top:0;">Selected item</div>
@@ -102,12 +124,20 @@
         <input type="text" id="txtVal" maxlength="60" style="width:100%;" placeholder="Your text">
         <div style="display:flex; gap:8px; margin-top:8px;">
           <select id="txtFont" style="flex:1;">
+            <option value="'Baloo 2', sans-serif">Bubble</option>
+            <option value="'Fredoka', sans-serif">Rounded bubble</option>
+            <option value="'Luckiest Guy', sans-serif">Chunky</option>
+            <option value="'Pacifico', cursive">Script</option>
+            <option value="'Cinzel', Georgia, serif">Elegant</option>
             <option value="Georgia, serif">Classic serif</option>
-            <option value="'Segoe Script', 'Brush Script MT', cursive">Script</option>
+            <option value="'Segoe Script', 'Brush Script MT', cursive">Handwritten</option>
             <option value="Arial, sans-serif">Clean sans</option>
             <option value="'Arial Black', Arial, sans-serif">Bold</option>
           </select>
           <input type="color" id="txtColor" value="#141210">
+        </div>
+        <div style="font-size:13px; margin-top:8px;">Curve the writing
+          <input type="range" id="txtCurve" min="-100" max="100" value="0">
         </div>
       </div>
       <div id="shapeCtl" style="display:none; align-items:center; gap:8px;">
@@ -150,7 +180,7 @@
 
   <section class="card" id="stageWrap">
     <canvas id="stage" width="900" height="1089"></canvas>
-    <p class="hint">This is the real 90 mm bauble outline we cut, tab and hanging hole included. Artwork prints inside the round part. Drag an item to move it, drag the gold corner to resize, the top handle to rotate. On a photo, use "Adjust photo inside its frame" to pan and zoom the picture itself.</p>
+    <p class="hint">This is the real 90 mm bauble outline we cut, tab and hanging hole included. Artwork prints on the round part and on the tab; the hole itself is cut out. Drag an item to move it, drag the gold corner to resize, the top handle to rotate, and press Delete on your keyboard to remove the selected item. On a photo, use "Adjust photo inside its frame" to pan and zoom the picture itself.</p>
   </section>
 </main>
 
@@ -169,7 +199,9 @@ const VIEW_SCALE = 10; // canvas px per mm (900 x 1089)
 
 let backing = 'acrylic';           // 'acrylic' | 'plastic'
 let bgColor = '';                  // '' = none
+let tabColor = '';                 // '' = none (the top tab with the hole)
 let bgPhoto = null;                // {img, src}
+let drawMode = false, drawing = null;
 let layers = [];                   // bottom -> top
 let selected = -1;
 let history = [];
@@ -210,7 +242,7 @@ function addImageLayer(img, src){
   selected = layers.length - 1; afterChange('Photo added. Drag to move, gold corner to resize.');
 }
 function addTextLayer(){
-  layers.push({ kind:'text', text:'Your text', font:'Georgia, serif', size:11, color:'#141210', x:0, y:18, rot:0 });
+  layers.push({ kind:'text', text:'Your text', font:"'Baloo 2', sans-serif", size:11, color:'#141210', curve:0, x:0, y:18, rot:0 });
   selected = layers.length - 1; afterChange('Text added. Edit it in the panel on the left.');
 }
 function addShapeLayer(shape){
@@ -234,10 +266,11 @@ function drawShapePath(ctx, shape, s){
     }
     ctx.closePath();
   } else if (shape === 'cross'){
-    const w = s*0.16, h = s/2, cw = s*0.34;
-    ctx.moveTo(-w, -h); ctx.lineTo(w, -h); ctx.lineTo(w, -w); ctx.lineTo(cw, -w);
-    ctx.lineTo(cw, w); ctx.lineTo(w, w); ctx.lineTo(w, h); ctx.lineTo(-w, h);
-    ctx.lineTo(-w, w); ctx.lineTo(-cw, w); ctx.lineTo(-cw, -w); ctx.lineTo(-w, -w);
+    // Latin cross: crossbar in the upper third, long lower arm.
+    const w = s*0.13, top = -s/2, bot = s/2, cw = s*0.36, ct = -s*0.30, cb = -s*0.06;
+    ctx.moveTo(-w, top); ctx.lineTo(w, top); ctx.lineTo(w, ct); ctx.lineTo(cw, ct);
+    ctx.lineTo(cw, cb); ctx.lineTo(w, cb); ctx.lineTo(w, bot); ctx.lineTo(-w, bot);
+    ctx.lineTo(-w, cb); ctx.lineTo(-cw, cb); ctx.lineTo(-cw, ct); ctx.lineTo(-w, ct);
     ctx.closePath();
   } else if (shape === 'snowflake'){
     ctx.save(); ctx.lineWidth = Math.max(1.2, s*0.05); ctx.lineCap = 'round';
@@ -254,10 +287,23 @@ function drawShapePath(ctx, shape, s){
 }
 function layerBounds(L){
   if (L.kind === 'photo') return { w: L.w, h: L.h };
+  if (L.kind === 'stroke'){
+    if (!L.points || !L.points.length) return { w: 4, h: 4 };
+    let mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
+    for (const p of L.points){ mnx = Math.min(mnx, p[0]); mxx = Math.max(mxx, p[0]); mny = Math.min(mny, p[1]); mxy = Math.max(mxy, p[1]); }
+    return { w: Math.max(3, mxx - mnx + L.width), h: Math.max(3, mxy - mny + L.width) };
+  }
   if (L.kind === 'text'){
     const c = document.createElement('canvas').getContext('2d');
     c.font = '700 ' + L.size + 'px ' + L.font;
-    return { w: Math.max(8, c.measureText(L.text || ' ').width), h: L.size * 1.25 };
+    const w = Math.max(8, c.measureText(L.text || ' ').width);
+    let h = L.size * 1.25;
+    if (L.curve){
+      const Rr = Math.max(28, 320 - Math.abs(L.curve) * 2.9);
+      const half = Math.min(w / 2, Rr * 0.98);
+      h += Rr - Math.sqrt(Math.max(1, Rr * Rr - half * half));
+    }
+    return { w, h };
   }
   return { w: L.size, h: L.size };
 }
@@ -275,9 +321,39 @@ function drawLayer(ctx, L){
     ctx.restore();
   } else if (L.kind === 'text'){
     ctx.font = '700 ' + L.size + 'px ' + L.font;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = L.color;
-    ctx.fillText(L.text || '', 0, 0);
+    if (!L.curve){
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(L.text || '', 0, 0);
+    } else {
+      // Writing on an arc: curve > 0 arches up, < 0 bends down.
+      const txt = L.text || '';
+      const dir = L.curve > 0 ? 1 : -1;
+      const Rr = Math.max(28, 320 - Math.abs(L.curve) * 2.9);
+      const chars = [...txt];
+      const widths = chars.map(ch => ctx.measureText(ch).width);
+      const total = widths.reduce((a, b) => a + b, 0);
+      let s = -total / 2;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      chars.forEach((ch, i) => {
+        const th = (s + widths[i] / 2) / Rr;
+        ctx.save();
+        ctx.translate(Rr * Math.sin(th), dir * (Rr - Rr * Math.cos(th)) - dir * L.size * 0.1);
+        ctx.rotate(dir * th);
+        ctx.fillText(ch, 0, 0);
+        ctx.restore();
+        s += widths[i];
+      });
+    }
+  } else if (L.kind === 'stroke'){
+    if (L.points && L.points.length){
+      ctx.strokeStyle = L.color; ctx.fillStyle = L.color;
+      ctx.lineWidth = L.width; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.beginPath();
+      L.points.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+      if (L.points.length === 1){ ctx.arc(L.points[0][0], L.points[0][1], L.width / 2, 0, Math.PI * 2); ctx.fill(); }
+      else ctx.stroke();
+    }
   } else if (L.kind === 'shape'){
     ctx.fillStyle = L.color; ctx.strokeStyle = L.color;
     drawShapePath(ctx, L.shape, L.size);
@@ -293,8 +369,8 @@ function render(ctx, w, h, forPrint){
   if (!forPrint && backing === 'plastic'){
     ctx.save(); ctx.fillStyle = '#fdfcf9'; ctx.fill(outlinePath); ctx.restore();
   }
-  // inside the disc
-  ctx.save(); ctx.clip(discPath);
+  // inside the whole piece (disc + tab: art may go on the tab too)
+  ctx.save(); ctx.clip(outlinePath);
   if (backing === 'plastic' && !bgColor && !bgPhoto){
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, PIECE_W, PIECE_H);
   }
@@ -304,6 +380,7 @@ function render(ctx, w, h, forPrint){
     const cover = Math.max((R*2) / iw, (R*2) / ih);
     ctx.drawImage(bgPhoto.img, CX - iw*cover/2, CY - ih*cover/2, iw*cover, ih*cover);
   }
+  if (tabColor){ ctx.fillStyle = tabColor; ctx.fillRect(0, 0, PIECE_W, 24.5); }
   for (const L of layers) drawLayer(ctx, L);
   ctx.restore();
   if (!forPrint){
@@ -362,6 +439,14 @@ function hitLayer(p){
 let drag = null;
 stage.addEventListener('pointerdown', e => {
   const p = toMM(e);
+  if (drawMode){
+    drawing = { kind:'stroke', points: [[0, 0]], x: p.x - CX, y: p.y - CY, rot: 0,
+                color: $('drawColor').value, width: parseFloat($('drawSize').value) || 3 };
+    layers.push(drawing);
+    stage.setPointerCapture(e.pointerId);
+    draw();
+    return;
+  }
   if (selected >= 0 && layers[selected]){
     const hd = hitHandle(layers[selected], p);
     if (hd){ drag = { mode: hd, start: p, L: layers[selected], orig: JSON.stringify(serializeLayer(layers[selected])) }; stage.setPointerCapture(e.pointerId); return; }
@@ -375,6 +460,13 @@ stage.addEventListener('pointerdown', e => {
   draw();
 });
 stage.addEventListener('pointermove', e => {
+  if (drawing){
+    const p = toMM(e);
+    const lx = (p.x - CX) - drawing.x, ly = (p.y - CY) - drawing.y;
+    const last = drawing.points[drawing.points.length - 1];
+    if (Math.hypot(lx - last[0], ly - last[1]) > 0.8){ drawing.points.push([lx, ly]); draw(); }
+    return;
+  }
   if (!drag) return;
   const p = toMM(e), L = drag.L;
   if (drag.mode === 'move'){ L.x = drag.sx + (p.x - drag.start.x); L.y = drag.sy + (p.y - drag.start.y); }
@@ -389,27 +481,44 @@ stage.addEventListener('pointermove', e => {
     const f = d / cur;
     if (L.kind === 'photo'){ L.w = Math.max(10, L.w * f); L.h = Math.max(8, L.h * f); }
     else if (L.kind === 'text'){ L.size = Math.max(4, L.size * f); }
+    else if (L.kind === 'stroke'){ L.points = L.points.map(p => [p[0] * f, p[1] * f]); L.width = Math.max(0.5, L.width * f); }
     else { L.size = Math.max(5, L.size * f); }
   }
   draw();
 });
-stage.addEventListener('pointerup', () => { if (drag){ drag = null; pushHistory(); autosave(); } });
+stage.addEventListener('pointerup', () => {
+  if (drawing){
+    // recentre the stroke on its bounding box so selection/scaling work
+    const L = drawing; drawing = null;
+    let mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
+    for (const p of L.points){ mnx = Math.min(mnx, p[0]); mxx = Math.max(mxx, p[0]); mny = Math.min(mny, p[1]); mxy = Math.max(mxy, p[1]); }
+    const ccx = (mnx + mxx) / 2, ccy = (mny + mxy) / 2;
+    L.points = L.points.map(p => [p[0] - ccx, p[1] - ccy]);
+    L.x += ccx; L.y += ccy;
+    selected = layers.indexOf(L);
+    pushHistory(); autosave(); draw();
+    return;
+  }
+  if (drag){ drag = null; pushHistory(); autosave(); }
+});
 function adjustPhotoWanted(){ return adjustPhoto && selected >= 0 && layers[selected] && layers[selected].kind === 'photo'; }
 
 // ---- history / persistence ----
 function serializeLayer(L){
   const o = { kind: L.kind, x: L.x, y: L.y, rot: L.rot || 0 };
   if (L.kind === 'photo'){ o.src = L.src; o.w = L.w; o.h = L.h; o.zoom = L.zoom || 1; o.ox = L.ox || 0; o.oy = L.oy || 0; }
-  if (L.kind === 'text'){ o.text = L.text; o.font = L.font; o.size = L.size; o.color = L.color; }
+  if (L.kind === 'text'){ o.text = L.text; o.font = L.font; o.size = L.size; o.color = L.color; o.curve = L.curve || 0; }
   if (L.kind === 'shape'){ o.shape = L.shape; o.color = L.color; o.size = L.size; }
+  if (L.kind === 'stroke'){ o.points = (L.points || []).map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]); o.color = L.color; o.width = L.width; }
   return o;
 }
 function serialize(){
-  return { v: 1, backing, bgColor, bgPhoto: bgPhoto ? { src: bgPhoto.src } : null, layers: layers.map(serializeLayer) };
+  return { v: 1, backing, bgColor, tabColor, bgPhoto: bgPhoto ? { src: bgPhoto.src } : null, layers: layers.map(serializeLayer) };
 }
 async function deserialize(d){
   backing = d.backing === 'plastic' ? 'plastic' : 'acrylic';
   bgColor = d.bgColor || '';
+  tabColor = d.tabColor || '';
   bgPhoto = null;
   if (d.bgPhoto && d.bgPhoto.src){ const img = await loadImg(d.bgPhoto.src); if (img) bgPhoto = { img, src: d.bgPhoto.src }; }
   layers = [];
@@ -418,7 +527,7 @@ async function deserialize(d){
     else layers.push({ ...o });
   }
   selected = -1;
-  syncBackingUI(); draw();
+  syncBackingUI(); syncBgUI(); syncTabUI(); draw();
 }
 function pushHistory(){
   history.push(JSON.stringify(serialize()));
@@ -441,7 +550,23 @@ $('file').addEventListener('change', () => {
 });
 $('addText').onclick = addTextLayer;
 document.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => addShapeLayer(b.dataset.shape));
-$('clearBtn').onclick = () => { layers = []; bgPhoto = null; bgColor = ''; selected = -1; syncBgUI(); afterChange('Cleared.'); };
+$('clearBtn').onclick = () => { layers = []; bgPhoto = null; bgColor = ''; tabColor = ''; selected = -1; syncBgUI(); syncTabUI(); afterChange('Cleared.'); };
+$('drawBtn').onclick = () => {
+  drawMode = !drawMode;
+  $('drawBtn').style.borderColor = drawMode ? '#b98a1c' : '';
+  $('drawBtn').style.background = drawMode ? '#fbf3df' : '';
+  $('drawCtl').style.display = drawMode ? 'flex' : 'none';
+  stage.style.cursor = drawMode ? 'crosshair' : '';
+  if (drawMode){ selected = -1; draw(); setStatus('Draw mode: scribble on the ornament. Tap Draw again when you are done.'); }
+};
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selected >= 0 && layers[selected]){
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+    e.preventDefault();
+    layers.splice(selected, 1); selected = -1; afterChange('Deleted.');
+  }
+});
 $('undoBtn').onclick = async () => {
   if (history.length < 2){ setStatus('Nothing to undo.'); return; }
   history.pop();
@@ -459,6 +584,11 @@ function syncBgUI(){
 }
 document.querySelectorAll('#bgSwatches [data-bg]').forEach(b => b.onclick = () => { bgColor = b.dataset.bg; syncBgUI(); afterChange(); });
 $('bgCustom').addEventListener('input', () => { bgColor = $('bgCustom').value; syncBgUI(); draw(); autosave(); });
+function syncTabUI(){
+  document.querySelectorAll('#tabSwatches [data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tabColor));
+}
+document.querySelectorAll('#tabSwatches [data-tab]').forEach(b => b.onclick = () => { tabColor = b.dataset.tab; syncTabUI(); afterChange(); });
+$('tabCustom').addEventListener('input', () => { tabColor = $('tabCustom').value; syncTabUI(); draw(); autosave(); });
 
 // ---- backing / price ----
 function syncBackingUI(){
@@ -480,11 +610,11 @@ function refreshPanel(){
   $('layerPanel').style.display = L ? 'block' : 'none';
   if (!L) return;
   $('textCtl').style.display = L.kind === 'text' ? 'block' : 'none';
-  $('shapeCtl').style.display = L.kind === 'shape' ? 'flex' : 'none';
+  $('shapeCtl').style.display = (L.kind === 'shape' || L.kind === 'stroke') ? 'flex' : 'none';
   $('photoAdj').style.display = L.kind === 'photo' ? 'block' : 'none';
   $('photoAdjHint').textContent = L.kind === 'photo' ? 'Tip: the frame crops the photo. Adjust mode lets you drag the photo inside the frame; use Size for the frame, and the slider below the stage hint for zoom with the mouse wheel over the ornament.' : '';
-  if (L.kind === 'text'){ $('txtVal').value = L.text; $('txtFont').value = L.font; $('txtColor').value = L.color; }
-  if (L.kind === 'shape'){ $('shapeColor').value = L.color; }
+  if (L.kind === 'text'){ $('txtVal').value = L.text; $('txtFont').value = L.font; $('txtColor').value = L.color; $('txtCurve').value = L.curve || 0; }
+  if (L.kind === 'shape' || L.kind === 'stroke'){ $('shapeColor').value = L.color; }
   const b = layerBounds(L);
   $('lyrSize').value = Math.round(Math.max(b.w, b.h) / 90 * 100);
   $('lyrRot').value = L.rot || 0;
@@ -493,17 +623,20 @@ function refreshPanel(){
 $('txtVal').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.text = $('txtVal').value; draw(); autosave(); } });
 $('txtFont').addEventListener('change', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.font = $('txtFont').value; draw(); autosave(); } });
 $('txtColor').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.color = $('txtColor').value; draw(); autosave(); } });
-$('shapeColor').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'shape'){ L.color = $('shapeColor').value; draw(); autosave(); } });
+$('shapeColor').addEventListener('input', () => { const L = layers[selected]; if (L && (L.kind === 'shape' || L.kind === 'stroke')){ L.color = $('shapeColor').value; draw(); autosave(); } });
+$('txtCurve').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.curve = parseFloat($('txtCurve').value); draw(); autosave(); } });
 $('lyrSize').addEventListener('input', () => {
   const L = layers[selected]; if (!L) return;
   const b = layerBounds(L), target = parseFloat($('lyrSize').value) / 100 * 90, cur = Math.max(b.w, b.h), f = target / cur;
-  if (L.kind === 'photo'){ L.w *= f; L.h *= f; } else if (L.kind === 'text'){ L.size *= f; } else { L.size *= f; }
+  if (L.kind === 'photo'){ L.w *= f; L.h *= f; } else if (L.kind === 'text'){ L.size *= f; }
+  else if (L.kind === 'stroke'){ L.points = L.points.map(p => [p[0] * f, p[1] * f]); L.width *= f; }
+  else { L.size *= f; }
   draw(); autosave();
 });
 $('lyrRot').addEventListener('input', () => { const L = layers[selected]; if (L){ L.rot = parseFloat($('lyrRot').value); draw(); autosave(); } });
 $('lyrUp').onclick = () => { if (selected >= 0 && selected < layers.length - 1){ const [L] = layers.splice(selected, 1); layers.push(L); selected = layers.length - 1; afterChange(); } };
 $('lyrDown').onclick = () => { if (selected > 0){ const [L] = layers.splice(selected, 1); layers.unshift(L); selected = 0; afterChange(); } };
-$('lyrDup').onclick = () => { if (selected >= 0){ const c = JSON.parse(JSON.stringify(serializeLayer(layers[selected]))); c.x += 4; c.y += 4; deserialize({ v:1, backing, bgColor, bgPhoto: bgPhoto ? { src: bgPhoto.src } : null, layers: [...layers.map(serializeLayer), c] }).then(() => { selected = layers.length - 1; afterChange('Duplicated.'); }); } };
+$('lyrDup').onclick = () => { if (selected >= 0){ const c = JSON.parse(JSON.stringify(serializeLayer(layers[selected]))); c.x += 4; c.y += 4; deserialize({ v:1, backing, bgColor, tabColor, bgPhoto: bgPhoto ? { src: bgPhoto.src } : null, layers: [...layers.map(serializeLayer), c] }).then(() => { selected = layers.length - 1; afterChange('Duplicated.'); }); } };
 $('lyrDel').onclick = () => { if (selected >= 0){ layers.splice(selected, 1); selected = -1; afterChange('Deleted.'); } };
 $('photoAdj').onclick = () => { adjustPhoto = !adjustPhoto; refreshPanel(); };
 stage.addEventListener('wheel', e => {
@@ -541,7 +674,7 @@ async function uploadDesign(draft){
 // the server under one code, so the shop can find it if the customer
 // loses it (see the privacy note on this page). ----
 let draftId = null, needsServerSave = false, serverSaving = false;
-function hasContent(){ return layers.length > 0 || !!bgPhoto || !!bgColor; }
+function hasContent(){ return layers.length > 0 || !!bgPhoto || !!bgColor || !!tabColor; }
 async function draftSave(){
   if (serverSaving || !hasContent()) return;
   serverSaving = true;
@@ -608,7 +741,8 @@ $('addCart').onclick = async () => {
       if (saved){ await deserialize(JSON.parse(saved)); pushHistory(); }
     } catch (e){}
   }
-  syncBgUI(); syncBackingUI(); draw();
+  syncBgUI(); syncTabUI(); syncBackingUI(); draw();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => draw());
 })();
 </script>
 <script src="/cart.js"></script>
