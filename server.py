@@ -5836,7 +5836,11 @@ def ornament_design_upload():
         json.loads(project)
     except ValueError:
         return jsonify({"error": "bad project data"}), 400
-    did = uuid.uuid4().hex[:10]
+    # Auto-save (Antonio, 2026-11-28): the designer page re-posts with the
+    # design_id it was first given, so a draft keeps ONE id as it changes
+    # and he can pull it up in admin if the customer loses it.
+    _want = (request.form.get("design_id") or "").strip()
+    did = _want if re.fullmatch(r"[0-9a-f]{10}", _want) else uuid.uuid4().hex[:10]
     try:
         im = Image.open(prt.stream)
         if max(im.size) > 3400:
@@ -5852,6 +5856,59 @@ def ornament_design_upload():
     return jsonify({"design_id": did,
                     "preview_url": f"/ornament_designs/orn_{did}_prev.png",
                     "print_url": f"/ornament_designs/orn_{did}_print.png"})
+
+
+@app.route("/admin/ornament-designs")
+def admin_ornament_designs():
+    """Every saved ornament design, drafts included (Antonio, 2026-11-28):
+    the designer auto-saves as customers work, so if someone loses their
+    design he can find it here by date/preview and send them the reopen
+    link, or pull the print file himself."""
+    if not admin_ok():
+        return redirect("/admin/login")
+    import glob as _glob
+    entries = []
+    for pj in _glob.glob(os.path.join(ORNAMENT_DESIGN_DIR, "orn_*_project.json")):
+        m = re.search(r"orn_([0-9a-f]{10})_project\.json$", pj)
+        if not m:
+            continue
+        did = m.group(1)
+        backing, n_layers = "", None
+        try:
+            with open(pj, encoding="utf-8") as f:
+                _d = json.load(f)
+            backing = _d.get("backing") or ""
+            n_layers = len(_d.get("layers") or [])
+        except Exception:
+            pass
+        entries.append({"did": did, "mtime": os.path.getmtime(pj),
+                        "backing": backing, "n": n_layers})
+    entries.sort(key=lambda e: e["mtime"], reverse=True)
+    entries = entries[:200]
+    cards = []
+    for e in entries:
+        when = datetime.fromtimestamp(e["mtime"]).strftime("%Y-%m-%d %H:%M")
+        meta = when + (f" · {e['backing']}" if e["backing"] else "") + \
+            (f" · {e['n']} item(s)" if e["n"] is not None else "")
+        cards.append(
+            '<div style="display:inline-block;vertical-align:top;width:190px;margin:0 12px 18px 0;'
+            'border:1px solid #e6dfd2;border-radius:10px;padding:10px;background:#fff">'
+            f'<img src="/ornament_designs/orn_{e["did"]}_prev.png" alt="" '
+            'style="width:100%;height:auto;background:repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 0 0/16px 16px;border-radius:6px">'
+            f'<div style="font-size:12.5px;margin-top:8px"><strong>{e["did"]}</strong><br>{h(meta)}</div>'
+            '<div style="font-size:12.5px;margin-top:6px;line-height:1.7">'
+            f'<a href="/ornament_designs/orn_{e["did"]}_print.png" target="_blank">Print file</a> · '
+            f'<a href="/api/ornament-project/{e["did"]}" target="_blank">Project</a><br>'
+            f'<a href="/co?p={e["did"]}" target="_blank">Reopen in designer</a></div></div>')
+    body = ('<div class="admin-wrap"><p class="kicker">ADN Creations</p>'
+            '<h1>Ornament designs</h1>'
+            '<p class="muted">Every design saved in the custom ornament designer, '
+            'including drafts people never ordered (it auto-saves as they work). '
+            'Newest first. If a customer loses theirs, find it here and send them '
+            'the "Reopen in designer" link. <a href="/admin/">Back to admin</a></p>'
+            + ("".join(cards) if cards else '<p>No ornament designs saved yet.</p>')
+            + '</div>')
+    return shell("Ornament designs", "Saved custom ornament designs and drafts.", body)
 
 
 @app.route("/api/ornament-project/<did>")
@@ -6308,7 +6365,7 @@ def admin_page():
 <div class="admin-wrap">
 <p class="kicker">ADN Creations</p>
 <h1>Store admin</h1>
-<p class="muted">Manage products, preorders, announcements, work-in-progress updates, and orders. Changes go live immediately. <a href="/admin/analytics">Visitor analytics</a> · <a href="/admin/site-text">Site text</a> · <a href="/admin/logout">Log out</a></p>
+<p class="muted">Manage products, preorders, announcements, work-in-progress updates, and orders. Changes go live immediately. <a href="/admin/analytics">Visitor analytics</a> · <a href="/admin/ornament-designs">Ornament designs</a> · <a href="/admin/site-text">Site text</a> · <a href="/admin/logout">Log out</a></p>
 
 <div class="admin-card">
 <h2>Products</h2>

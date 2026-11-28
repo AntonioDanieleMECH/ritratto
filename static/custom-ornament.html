@@ -55,6 +55,10 @@
 
 <main>
   <section class="card">
+    <div style="background:#fdfbf7; border:1px solid #e6dfd2; border-radius:10px; padding:10px 12px; font-size:12px; color:#555; line-height:1.55;">
+      <strong>Vie privée :</strong> pendant que vous créez, votre brouillon, y compris les photos que vous ajoutez, est enregistré automatiquement sur notre serveur. Nous le conservons pour rouvrir votre design, fabriquer votre ornement et le retrouver si vous le perdez. Les brouillons sont gardés 12 mois; un design commandé est gardé avec sa commande. Pour voir ou faire supprimer votre design, écrivez à antonio.learningisfun@gmail.com.<br>
+      <strong>Privacy:</strong> while you design, your draft, including any photos you add, is automatically saved on our server. We keep it to reopen your design, to make your ornament, and to find it again if you lose it. Drafts are kept for 12 months; an ordered design is kept with its order. To see or delete your design, email antonio.learningisfun@gmail.com.
+    </div>
     <div class="step">1. Backing</div>
     <div class="seg">
       <button id="bkAcrylic" class="active">Transparent acrylic<small>Clear 1/8 in acrylic, your art floats - $15.00</small></button>
@@ -129,7 +133,7 @@
 
     <div class="step">3. Save your design</div>
     <button class="btn secondary" id="saveBtn">Save project</button>
-    <p style="font-size:12.5px; color:#777; margin:6px 0 0;" id="saveInfo">Saving gives you a code and a link, so you can reopen the design on any device. Your work also auto-saves in this browser.</p>
+    <p style="font-size:12.5px; color:#777; margin:6px 0 0;" id="saveInfo">Your draft auto-saves to our server as you work, and your code will appear here. Save project pins the final full-quality version.</p>
 
     <div class="step">4. Quantity and order</div>
     <div style="display:flex; justify-content:space-between; font-size:14px;"><span>Quantity</span>
@@ -423,6 +427,7 @@ function pushHistory(){
 function afterChange(msg){ pushHistory(); autosave(); draw(); if (msg) setStatus(msg); }
 let asT = null;
 function autosave(){
+  needsServerSave = true;
   clearTimeout(asT);
   asT = setTimeout(() => { try { localStorage.setItem('adn_ornament_project', JSON.stringify(serialize())); } catch(e){} }, 400);
 }
@@ -506,9 +511,10 @@ stage.addEventListener('wheel', e => {
 }, { passive: false });
 
 // ---- print render + upload ----
-function renderPrint(){
+function renderPrint(w){
+  w = w || 3200;
   const c = document.createElement('canvas');
-  c.width = 3200; c.height = Math.round(3200 * PIECE_H / PIECE_W); // 3872
+  c.width = w; c.height = Math.round(w * PIECE_H / PIECE_W);
   render(c.getContext('2d'), c.width, c.height, true);
   return c;
 }
@@ -519,16 +525,36 @@ function renderPreview(){
   return c;
 }
 function canvasBlob(c){ return new Promise(res => c.toBlob(res, 'image/png')); }
-async function uploadDesign(){
+async function uploadDesign(draft){
   const fd = new FormData();
-  fd.append('print', await canvasBlob(renderPrint()), 'print.png');
+  fd.append('print', await canvasBlob(renderPrint(draft ? 1600 : 3200)), 'print.png');
   fd.append('preview', await canvasBlob(renderPreview()), 'preview.png');
   fd.append('project', JSON.stringify(serialize()));
+  if (draftId) fd.append('design_id', draftId);
   const r = await fetch('/api/ornament-design-upload', { method: 'POST', body: fd });
   const j = await r.json();
   if (!r.ok || !j.design_id) throw new Error(j.error || 'upload failed');
+  draftId = j.design_id;
   return j;
 }
+// ---- server auto-save: as soon as a design has content, keep a draft on
+// the server under one code, so the shop can find it if the customer
+// loses it (see the privacy note on this page). ----
+let draftId = null, needsServerSave = false, serverSaving = false;
+function hasContent(){ return layers.length > 0 || !!bgPhoto || !!bgColor; }
+async function draftSave(){
+  if (serverSaving || !hasContent()) return;
+  serverSaving = true;
+  try {
+    const j = await uploadDesign(true);
+    needsServerSave = false;
+    $('saveInfo').innerHTML = 'Draft auto-saved. Your design code is <strong>' + j.design_id + '</strong>. ' +
+      'Reopen it anytime here: <a href="' + location.origin + '/co?p=' + j.design_id + '">' +
+      location.origin + '/co?p=' + j.design_id + '</a>. Lost it? Contact us with the date you made it and we can find it.';
+  } catch (e){ /* stay quiet, the next change retries */ }
+  serverSaving = false;
+}
+setInterval(() => { if (needsServerSave) draftSave(); }, 5000);
 $('saveBtn').onclick = async () => {
   if (!layers.length && !bgPhoto && !bgColor){ setStatus('Add something to the ornament first.'); return; }
   setStatus('<span class="spin"></span> Saving your design...');
@@ -569,6 +595,7 @@ $('addCart').onclick = async () => {
 (async () => {
   pushHistory();
   const p = new URLSearchParams(location.search).get('p');
+  if (p && /^[0-9a-f]{10}$/.test(p)) draftId = p;
   if (p){
     try {
       const r = await fetch('/api/ornament-project/' + encodeURIComponent(p));
