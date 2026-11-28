@@ -1127,16 +1127,17 @@ def seed():
             "active, sort, created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             ('ornament-custom', 'Custom Ornament', 'Ornement personnalisé', 1500,
              '/img/products/nativity-3.png',
-             'Design your own 90 mm Christmas bauble: add photos, text and shapes on the real ornament template, then choose transparent acrylic ($15.00) or a white plastic bauble ($10.00). Made in Montreal.',
-             "Créez votre propre boule de Noël de 90 mm : ajoutez photos, texte et formes sur le vrai modèle d'ornement, puis choisissez l'acrylique transparent (15,00 $) ou la boule en plastique blanc (10,00 $). Fait à Montréal.",
+             'Design your own 90 mm Christmas bauble: add photos, text and shapes on the real ornament template, then choose transparent acrylic ($15.00) or a plastic bauble in white, red or green ($10.00, optional printed back +$3.00). Made in Montreal.',
+             "Créez votre propre boule de Noël de 90 mm : ajoutez photos, texte et formes sur le vrai modèle d'ornement, puis choisissez l'acrylique transparent (15,00 $) ou la boule en plastique blanc, rouge ou vert (10,00 $, dos imprimé en option +3,00 $). Fait à Montréal.",
              '', '', json.dumps(["religious"]),
              None, 0, "", 0, 1, "/custom-ornament.html", 1, 62, now_iso()))
-    # Plastic backing price corrected $7 -> $10 (Antonio, 2026-11-28).
-    # Idempotent description fix for the already-seeded row.
+    # Plastic backing price corrected $7 -> $10, plastic colours and the
+    # +$3 back option added (Antonio, 2026-11-28). Idempotent description
+    # fix for the already-seeded row.
     conn.execute(
         "UPDATE products SET description=?, description_fr=? WHERE id='ornament-custom'",
-        ('Design your own 90 mm Christmas bauble: add photos, text and shapes on the real ornament template, then choose transparent acrylic ($15.00) or a white plastic bauble ($10.00). Made in Montreal.',
-         "Créez votre propre boule de Noël de 90 mm : ajoutez photos, texte et formes sur le vrai modèle d'ornement, puis choisissez l'acrylique transparent (15,00 $) ou la boule en plastique blanc (10,00 $). Fait à Montréal."))
+        ('Design your own 90 mm Christmas bauble: add photos, text and shapes on the real ornament template, then choose transparent acrylic ($15.00) or a plastic bauble in white, red or green ($10.00, optional printed back +$3.00). Made in Montreal.',
+         "Créez votre propre boule de Noël de 90 mm : ajoutez photos, texte et formes sur le vrai modèle d'ornement, puis choisissez l'acrylique transparent (15,00 $) ou la boule en plastique blanc, rouge ou vert (10,00 $, dos imprimé en option +3,00 $). Fait à Montréal."))
     # 2026-11-07 review fixes: refreshed EN names, 53 mm size line in the
     # descriptions, in-hand photos in five galleries. Idempotent.
     for _pid, _nen, _nfr, _cat, _sen, _sfr in _KC:
@@ -4713,7 +4714,8 @@ def api_checkout():
     if pid == CUSTOM_ORN_PID:
         # Custom ornaments: the uploaded design files must exist
         # (Antonio, 2026-11-28). Backing price is derived server-side.
-        _de = orn_design_error((data.get("design") or ""), lang)
+        _de = orn_design_error((data.get("design") or ""), lang,
+                               need_back=orn_back_added(data.get("sides")))
         if _de:
             return jsonify({"error": _de}), 400
     engraving = (data.get("engraving_text") or "").strip()[:200]
@@ -4765,6 +4767,8 @@ def api_checkout():
     # Size variants (mini bust: Small $19.99 / Large $29.99, MSRP + $5).
     if pid == CUSTOM_ORN_PID:
         amount = orn_unit_cents(size) * qty  # backing price, server-side
+        if orn_back_added(data.get("sides")):
+            amount += ORN_BACK_CENTS * qty  # printed back design, +$3 each
     elif pid == CUSTOM_KC_PID:
         amount = kc_custom_unit_cents(qty, size) * qty  # tiered + size, not the crew ladder
         _bn = kc_back_name(data.get("sides"))
@@ -4911,7 +4915,8 @@ def api_cart_checkout():
             if _de:
                 return jsonify({"error": _de}), 400
         if pid == CUSTOM_ORN_PID:
-            _de = orn_design_error((it.get("design") or ""), lang)
+            _de = orn_design_error((it.get("design") or ""), lang,
+                                   need_back=orn_back_added(it.get("sides")))
             if _de:
                 return jsonify({"error": _de}), 400
         engraving = (it.get("engraving_text") or "").strip()[:200]
@@ -4961,6 +4966,8 @@ def api_cart_checkout():
         # Same pricing rules as /api/checkout.
         if pid == CUSTOM_ORN_PID:
             line_amount = orn_unit_cents(size) * qty  # backing price, server-side
+            if orn_back_added(it.get("sides")):
+                line_amount += ORN_BACK_CENTS * qty  # printed back design, +$3 each
         elif pid == CUSTOM_KC_PID:
             line_amount = kc_custom_unit_cents(qty, size) * qty  # tiered + size, not the crew ladder
             _bn = kc_back_name(it.get("sides"))
@@ -5804,22 +5811,42 @@ def ornament_design_file(fname):
     return send_from_directory(ORNAMENT_DESIGN_DIR, os.path.basename(fname))
 
 
-def orn_design_error(design, lang):
+def orn_design_error(design, lang, need_back=False):
     """A custom ornament order is useless without its design files. The
     designer page uploads print + preview + project first and puts the id
-    in the line's design field as 'Custom orn_<id>'."""
+    in the line's design field as 'Custom orn_<id>'. A paid back design
+    (plastic only, +$3) also needs its back print file."""
     m = re.search(r"orn_([0-9a-f]{10})", design or "")
     if not m:
         return ("Missing ornament design. Go back to the designer and add it again."
                 if lang == "en" else
                 "Design de l'ornement manquant. Retournez au designer et ajoutez-le à nouveau.")
     did = m.group(1)
-    for suffix in ("_print.png", "_prev.png", "_project.json"):
+    suffixes = ["_print.png", "_prev.png", "_project.json"]
+    if need_back:
+        suffixes.append("_back.png")
+    for suffix in suffixes:
         if not os.path.isfile(os.path.join(ORNAMENT_DESIGN_DIR, "orn_" + did + suffix)):
             return ("Missing ornament design. Go back to the designer and add it again."
                     if lang == "en" else
                     "Design de l'ornement manquant. Retournez au designer et ajoutez-le à nouveau.")
     return None
+
+
+ORN_BACK_CENTS = 300   # printed back design, plastic only (Antonio, 2026-11-28)
+
+
+def orn_back_added(raw_sides):
+    """The designer page sends sides as JSON {"back": true} when the
+    customer paid for a back design on a plastic bauble."""
+    if isinstance(raw_sides, str) and raw_sides.strip().startswith("{"):
+        try:
+            d = json.loads(raw_sides)
+            if isinstance(d, dict):
+                return bool(d.get("back"))
+        except ValueError:
+            pass
+    return False
 
 
 def orn_unit_cents(size_raw):
@@ -5856,6 +5883,12 @@ def ornament_design_upload():
         pv = Image.open(prev.stream)
         pv.thumbnail((900, 900), Image.LANCZOS)
         pv.save(os.path.join(ORNAMENT_DESIGN_DIR, f"orn_{did}_prev.png"), "PNG")
+        back = request.files.get("print_back")
+        if back:
+            bk = Image.open(back.stream)
+            if max(bk.size) > 3400:
+                bk.thumbnail((3400, 3400), Image.LANCZOS)
+            bk.save(os.path.join(ORNAMENT_DESIGN_DIR, f"orn_{did}_back.png"), "PNG")
         with open(os.path.join(ORNAMENT_DESIGN_DIR, f"orn_{did}_project.json"), "w", encoding="utf-8") as f:
             f.write(project)
     except Exception:
@@ -5905,7 +5938,10 @@ def admin_ornament_designs():
             f'<div style="font-size:12.5px;margin-top:8px"><strong>{e["did"]}</strong><br>{h(meta)}</div>'
             '<div style="font-size:12.5px;margin-top:6px;line-height:1.7">'
             f'<a href="/ornament_designs/orn_{e["did"]}_print.png" target="_blank">Print file</a> · '
-            f'<a href="/api/ornament-project/{e["did"]}" target="_blank">Project</a><br>'
+            f'<a href="/api/ornament-project/{e["did"]}" target="_blank">Project</a>'
+            + (f' · <a href="/ornament_designs/orn_{e["did"]}_back.png" target="_blank">Back print</a>'
+               if os.path.isfile(os.path.join(ORNAMENT_DESIGN_DIR, f'orn_{e["did"]}_back.png')) else '')
+            + '<br>'
             f'<a href="/co?p={e["did"]}" target="_blank">Reopen in designer</a></div></div>')
     body = ('<div class="admin-wrap"><p class="kicker">ADN Creations</p>'
             '<h1>Ornament designs</h1>'

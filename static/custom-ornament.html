@@ -111,7 +111,24 @@
     <div class="step">1. Backing</div>
     <div class="seg">
       <button id="bkAcrylic" class="active">Transparent acrylic<small>Clear 1/8 in acrylic, your art floats - $15.00</small></button>
-      <button id="bkPlastic">Plastic backing<small>White bauble, full colour print - $10.00</small></button>
+      <button id="bkPlastic">Plastic backing<small>Coloured bauble, full colour print - $10.00</small></button>
+    </div>
+    <div id="plasticOpts" style="display:none; margin-top:12px;">
+      <div style="font-size:13px; color:#555;">Plastic colour:</div>
+      <div class="seg" style="margin-top:6px;" id="pcolSeg">
+        <button data-pcol="white" class="active">White</button>
+        <button data-pcol="red">Red</button>
+        <button data-pcol="green">Green</button>
+      </div>
+      <label style="display:flex; gap:9px; align-items:flex-start; margin-top:12px; cursor:pointer; font-size:14px;">
+        <input type="checkbox" id="backToggle" style="width:18px; height:18px; margin-top:1px; accent-color:#b98a1c;">
+        <span><strong>Add a design on the back</strong> (+$3.00)<br>
+        <small style="color:#777;">Design the other side of the bauble too, not just the front.</small></span>
+      </label>
+      <div class="seg" id="sideSwitch" style="display:none; margin-top:10px;">
+        <button id="sideFront" class="active">Designing: Front</button>
+        <button id="sideBack">Designing: Back</button>
+      </div>
     </div>
 
     <div class="step">2. Add to your ornament</div>
@@ -248,13 +265,19 @@ let bgColor = '';                  // '' = none
 let tabColor = '';                 // '' = none (the top tab with the hole)
 let bgPhoto = null;                // {img, src}
 let drawMode = false, drawing = null;
+let plasticColor = 'white';        // 'white' | 'red' | 'green' (plastic backing only)
+let backEnabled = false;           // +$3 back design (plastic only)
+let side = 'front';                // which side is being edited
+let sideStash = { front: null, back: null };
+const PLASTIC_COLORS = { white: '#ffffff', red: '#b3261e', green: '#14532d' };
+const BACK_CENTS = 300;
 let layers = [];                   // bottom -> top
 let selected = -1;
 let history = [];
 let adjustPhoto = false;
 
 const PRICES = { acrylic: 1500, plastic: 1000 };
-function unitCents(){ return PRICES[backing]; }
+function unitCents(){ return PRICES[backing] + (backing === 'plastic' && backEnabled ? BACK_CENTS : 0); }
 function setStatus(t){ $('status').innerHTML = t; }
 
 // ---- image loading / storage prep ----
@@ -413,12 +436,12 @@ function render(ctx, w, h, forPrint){
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.lineJoin = 'round';
   if (!forPrint && backing === 'plastic'){
-    ctx.save(); ctx.fillStyle = '#fdfcf9'; ctx.fill(outlinePath); ctx.restore();
+    ctx.save(); ctx.fillStyle = PLASTIC_COLORS[plasticColor]; ctx.fill(outlinePath); ctx.restore();
   }
   // inside the whole piece (disc + tab: art may go on the tab too)
   ctx.save(); ctx.clip(outlinePath);
   if (backing === 'plastic' && !bgColor && !bgPhoto){
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, PIECE_W, PIECE_H);
+    ctx.fillStyle = PLASTIC_COLORS[plasticColor]; ctx.fillRect(0, 0, PIECE_W, PIECE_H);
   }
   if (bgColor){ ctx.fillStyle = bgColor; ctx.fillRect(0, 0, PIECE_W, PIECE_H); }
   if (bgPhoto){
@@ -558,22 +581,58 @@ function serializeLayer(L){
   if (L.kind === 'stroke'){ o.points = (L.points || []).map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]); o.color = L.color; o.width = L.width; }
   return o;
 }
+function snapSide(){ return { layers, bgColor, bgPhoto, tabColor }; }
+function applySide(d){
+  layers = d.layers || []; bgColor = d.bgColor || ''; bgPhoto = d.bgPhoto || null; tabColor = d.tabColor || '';
+  selected = -1; adjustPhoto = false;
+  syncBgUI(); syncTabUI(); draw();
+}
+function setSide(s){
+  if (s === side) return;
+  sideStash[side] = snapSide();
+  side = s;
+  applySide(sideStash[s] || { layers: [], bgColor: '', bgPhoto: null, tabColor: '' });
+  syncSideUI();
+}
+function syncSideUI(){
+  $('sideFront').classList.toggle('active', side === 'front');
+  $('sideBack').classList.toggle('active', side === 'back');
+}
+function serializeSide(d){
+  return { bgColor: d.bgColor || '', tabColor: d.tabColor || '',
+           bgPhoto: d.bgPhoto ? { src: d.bgPhoto.src } : null,
+           layers: (d.layers || []).map(serializeLayer) };
+}
 function serialize(){
-  return { v: 1, backing, bgColor, tabColor, bgPhoto: bgPhoto ? { src: bgPhoto.src } : null, layers: layers.map(serializeLayer) };
+  const cur = snapSide();
+  const frontD = side === 'front' ? cur : (sideStash.front || { layers: [], bgColor: '', bgPhoto: null, tabColor: '' });
+  const backD = side === 'back' ? cur : sideStash.back;
+  const f = serializeSide(frontD);
+  return { v: 2, backing, plasticColor, backEnabled,
+           bgColor: f.bgColor, tabColor: f.tabColor, bgPhoto: f.bgPhoto, layers: f.layers,
+           back: backD ? serializeSide(backD) : null };
+}
+async function hydrateSide(d){
+  if (!d) return null;
+  let bg = null;
+  if (d.bgPhoto && d.bgPhoto.src){ const img = await loadImg(d.bgPhoto.src); if (img) bg = { img, src: d.bgPhoto.src }; }
+  const ls = [];
+  for (const o of (d.layers || [])){
+    if (o.kind === 'photo'){ const img = await loadImg(o.src); if (img) ls.push({ ...o, img }); }
+    else ls.push({ ...o });
+  }
+  return { layers: ls, bgColor: d.bgColor || '', bgPhoto: bg, tabColor: d.tabColor || '' };
 }
 async function deserialize(d){
   backing = d.backing === 'plastic' ? 'plastic' : 'acrylic';
-  bgColor = d.bgColor || '';
-  tabColor = d.tabColor || '';
-  bgPhoto = null;
-  if (d.bgPhoto && d.bgPhoto.src){ const img = await loadImg(d.bgPhoto.src); if (img) bgPhoto = { img, src: d.bgPhoto.src }; }
-  layers = [];
-  for (const o of (d.layers || [])){
-    if (o.kind === 'photo'){ const img = await loadImg(o.src); if (img) layers.push({ ...o, img }); }
-    else layers.push({ ...o });
-  }
-  selected = -1;
-  syncBackingUI(); syncBgUI(); syncTabUI(); draw();
+  plasticColor = ['white', 'red', 'green'].includes(d.plasticColor) ? d.plasticColor : 'white';
+  backEnabled = !!d.backEnabled;
+  side = 'front'; sideStash = { front: null, back: null };
+  const front = await hydrateSide(d);
+  applySide(front || { layers: [], bgColor: '', bgPhoto: null, tabColor: '' });
+  if (d.back) sideStash.back = await hydrateSide(d.back);
+  $('backToggle').checked = backEnabled;
+  syncBackingUI(); syncSideUI(); draw();
 }
 function pushHistory(){
   history.push(JSON.stringify(serialize()));
@@ -644,8 +703,20 @@ $('tabCustom').addEventListener('input', () => { tabColor = $('tabCustom').value
 function syncBackingUI(){
   $('bkAcrylic').classList.toggle('active', backing === 'acrylic');
   $('bkPlastic').classList.toggle('active', backing === 'plastic');
+  $('plasticOpts').style.display = backing === 'plastic' ? 'block' : 'none';
+  $('sideSwitch').style.display = (backing === 'plastic' && backEnabled) ? 'flex' : 'none';
+  document.querySelectorAll('#pcolSeg [data-pcol]').forEach(b => b.classList.toggle('active', b.dataset.pcol === plasticColor));
   refreshPrice();
 }
+document.querySelectorAll('#pcolSeg [data-pcol]').forEach(b => b.onclick = () => { plasticColor = b.dataset.pcol; syncBackingUI(); afterChange(); });
+$('backToggle').addEventListener('change', () => {
+  backEnabled = $('backToggle').checked;
+  if (!backEnabled && side === 'back') setSide('front');
+  syncBackingUI(); refreshPrice(); autosave();
+  if (backEnabled) setStatus('Back design on. Use the Front / Back switch to design each side.');
+});
+$('sideFront').onclick = () => setSide('front');
+$('sideBack').onclick = () => setSide('back');
 $('bkAcrylic').onclick = () => { backing = 'acrylic'; syncBackingUI(); afterChange(); };
 $('bkPlastic').onclick = () => { backing = 'plastic'; syncBackingUI(); afterChange(); };
 function refreshPrice(){
@@ -708,10 +779,22 @@ function renderPreview(){
   return c;
 }
 function canvasBlob(c){ return new Promise(res => c.toBlob(res, 'image/png')); }
+function renderSidePrint(which, w){
+  if (which === side) return renderPrint(w);
+  const cur = snapSide();
+  applySide(sideStash[which] || { layers: [], bgColor: '', bgPhoto: null, tabColor: '' });
+  const c = renderPrint(w);
+  applySide(cur);
+  return c;
+}
 async function uploadDesign(draft){
+  if (side !== 'front') setSide('front');
   const fd = new FormData();
   fd.append('print', await canvasBlob(renderPrint(draft ? 1600 : 3200)), 'print.png');
   fd.append('preview', await canvasBlob(renderPreview()), 'preview.png');
+  if (backing === 'plastic' && backEnabled){
+    fd.append('print_back', await canvasBlob(renderSidePrint('back', draft ? 1600 : 3200)), 'back.png');
+  }
   fd.append('project', JSON.stringify(serialize()));
   if (draftId) fd.append('design_id', draftId);
   const r = await fetch('/api/ornament-design-upload', { method: 'POST', body: fd });
@@ -724,7 +807,7 @@ async function uploadDesign(draft){
 // the server under one code, so the shop can find it if the customer
 // loses it (see the privacy note on this page). ----
 let draftId = null, needsServerSave = false, serverSaving = false;
-function hasContent(){ return layers.length > 0 || !!bgPhoto || !!bgColor || !!tabColor; }
+function hasContent(){ const s = serialize(); return s.layers.length > 0 || !!s.bgPhoto || !!s.bgColor || !!s.tabColor || !!(s.back && (s.back.layers.length || s.back.bgPhoto || s.back.bgColor)); }
 async function draftSave(){
   if (serverSaving || !hasContent()) return;
   serverSaving = true;
@@ -765,8 +848,11 @@ $('addCart').onclick = async () => {
       img: j.preview_url, qty: qty, unit_cents: unitCents(), add_cents: 0,
       design: 'Custom orn_' + j.design_id,
       size: backing === 'acrylic' ? 'Acrylic' : 'Plastic',
-      engraving: 'Backing: ' + (backing === 'acrylic' ? 'Transparent acrylic' : 'Plastic (white bauble)'),
-      saint: '', color: '', initials: '', base: '', sides: ''
+      engraving: 'Backing: ' + (backing === 'acrylic' ? 'Transparent acrylic'
+        : 'Plastic (' + plasticColor + ' bauble)') +
+        (backing === 'plastic' && backEnabled ? '; Back design: yes' : ''),
+      saint: '', color: '', initials: '', base: '',
+      sides: JSON.stringify({ back: backing === 'plastic' && backEnabled })
     });
     setStatus('Added to your cart: ' + qty + ' custom ornament' + (qty > 1 ? 's' : '') + ', ' + (backing === 'acrylic' ? 'transparent acrylic' : 'plastic backing') + '. Open the cart to check out.');
     window.adnCart.open();
