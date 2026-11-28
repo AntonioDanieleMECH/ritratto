@@ -111,7 +111,7 @@
     <div class="step">1. Backing</div>
     <div class="seg">
       <button id="bkAcrylic" class="active">Transparent acrylic<small>Clear 1/8 in acrylic, your art floats - $15.00</small></button>
-      <button id="bkPlastic">Plastic backing<small>White bauble, full colour print - $7.00</small></button>
+      <button id="bkPlastic">Plastic backing<small>White bauble, full colour print - $10.00</small></button>
     </div>
 
     <div class="step">2. Add to your ornament</div>
@@ -253,7 +253,7 @@ let selected = -1;
 let history = [];
 let adjustPhoto = false;
 
-const PRICES = { acrylic: 1500, plastic: 700 };
+const PRICES = { acrylic: 1500, plastic: 1000 };
 function unitCents(){ return PRICES[backing]; }
 function setStatus(t){ $('status').innerHTML = t; }
 

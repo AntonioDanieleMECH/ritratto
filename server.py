@@ -1117,7 +1117,8 @@ def seed():
     # Custom ornament designer (2026-11-28, Antonio): the
     # /custom-ornament.html page, on his real 90 mm bauble cutout.
     # Backing priced server-side in both checkouts: transparent acrylic
-    # $15.00, plastic backing $7.00 (his standing ornament prices).
+    # $15.00, plastic backing $10.00 (Antonio, 2026-11-28). Standard store
+    # shipping applies to this product (no keychain shipping rule).
     if not conn.execute("SELECT id FROM products WHERE id='ornament-custom'").fetchone():
         conn.execute(
             "INSERT INTO products (id, name, name_fr, price_cents, photo, "
@@ -1126,10 +1127,16 @@ def seed():
             "active, sort, created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             ('ornament-custom', 'Custom Ornament', 'Ornement personnalisé', 1500,
              '/img/products/nativity-3.png',
-             'Design your own 90 mm Christmas bauble: add photos, text and shapes on the real ornament template, then choose transparent acrylic ($15.00) or a white plastic bauble ($7.00). Made in Montreal.',
-             "Créez votre propre boule de Noël de 90 mm : ajoutez photos, texte et formes sur le vrai modèle d'ornement, puis choisissez l'acrylique transparent (15,00 $) ou la boule en plastique blanc (7,00 $). Fait à Montréal.",
+             'Design your own 90 mm Christmas bauble: add photos, text and shapes on the real ornament template, then choose transparent acrylic ($15.00) or a white plastic bauble ($10.00). Made in Montreal.',
+             "Créez votre propre boule de Noël de 90 mm : ajoutez photos, texte et formes sur le vrai modèle d'ornement, puis choisissez l'acrylique transparent (15,00 $) ou la boule en plastique blanc (10,00 $). Fait à Montréal.",
              '', '', json.dumps(["religious"]),
              None, 0, "", 0, 1, "/custom-ornament.html", 1, 62, now_iso()))
+    # Plastic backing price corrected $7 -> $10 (Antonio, 2026-11-28).
+    # Idempotent description fix for the already-seeded row.
+    conn.execute(
+        "UPDATE products SET description=?, description_fr=? WHERE id='ornament-custom'",
+        ('Design your own 90 mm Christmas bauble: add photos, text and shapes on the real ornament template, then choose transparent acrylic ($15.00) or a white plastic bauble ($10.00). Made in Montreal.',
+         "Créez votre propre boule de Noël de 90 mm : ajoutez photos, texte et formes sur le vrai modèle d'ornement, puis choisissez l'acrylique transparent (15,00 $) ou la boule en plastique blanc (10,00 $). Fait à Montréal."))
     # 2026-11-07 review fixes: refreshed EN names, 53 mm size line in the
     # descriptions, in-hand photos in five galleries. Idempotent.
     for _pid, _nen, _nfr, _cat, _sen, _sfr in _KC:
@@ -5787,7 +5794,7 @@ def keychain_design_upload():
 
 CUSTOM_ORN_PID = "ornament-custom"
 ORN_ACRYLIC_CENTS = 1500   # transparent acrylic (Antonio's $15 ornament price)
-ORN_PLASTIC_CENTS = 700    # plastic backing (Antonio's $7 printed price)
+ORN_PLASTIC_CENTS = 1000   # plastic backing ($10, Antonio 2026-11-28)
 
 
 @app.route("/ornament_designs/<path:fname>")
@@ -5816,7 +5823,7 @@ def orn_design_error(design, lang):
 
 
 def orn_unit_cents(size_raw):
-    """Backing rides in the line's size field: 'Plastic' = $7.00,
+    """Backing rides in the line's size field: 'Plastic' = $10.00,
     anything else (default 'Acrylic') = $15.00."""
     return ORN_PLASTIC_CENTS if (size_raw or "").strip() == "Plastic" else ORN_ACRYLIC_CENTS
 
