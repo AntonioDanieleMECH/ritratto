@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Custom Ornament Designer - ADN Creations</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; margin:0; background:#faf8f4; color:#1c1a17; }
+  header { background:#141210; color:#f3ead8; padding:18px 20px; }
+  header h1 { margin:0; font-size:22px; letter-spacing:.3px; }
+  header p { margin:4px 0 0; font-size:13px; opacity:.85; }
+  .proto { background:#b98a1c; color:#fff; font-size:12px; font-weight:700; padding:3px 8px; border-radius:20px; vertical-align:middle; margin-left:8px;}
+  main { max-width:1060px; margin:0 auto; padding:22px 16px 60px; display:grid; grid-template-columns:340px 1fr; gap:22px; }
+  @media (max-width:820px){ main{ grid-template-columns:1fr; } }
+  .card { background:#fff; border:1px solid #e6dfd2; border-radius:14px; padding:18px; box-shadow:0 2px 10px rgba(0,0,0,.04); }
+  .card h2 { margin:0 0 12px; font-size:16px; }
+  .step { font-size:12px; font-weight:700; color:#b98a1c; text-transform:uppercase; letter-spacing:.6px; margin:18px 0 8px; }
+  .step:first-of-type{ margin-top:0; }
+  .seg { display:flex; gap:8px; }
+  .seg button { flex:1; padding:10px 6px; border-radius:10px; border:1.5px solid #d8cfba; background:#fff; font-size:14px; font-weight:600; cursor:pointer; }
+  .seg button.active { border-color:#b98a1c; background:#fbf3df; }
+  .seg small { display:block; font-weight:400; color:#777; font-size:11px; margin-top:2px; }
+  .toolrow { display:flex; flex-wrap:wrap; gap:8px; }
+  .toolrow button { padding:9px 12px; border-radius:10px; border:1.5px solid #d8cfba; background:#fff; font-size:14px; font-weight:600; cursor:pointer; }
+  .toolrow button:hover { border-color:#b98a1c; }
+  input[type=range]{ width:100%; accent-color:#b98a1c; }
+  input[type=text], select { font-size:14px; padding:9px 10px; border:1.5px solid #d8cfba; border-radius:10px; }
+  input[type=color]{ width:46px; height:38px; border:1.5px solid #d8cfba; border-radius:10px; background:#fff; padding:2px; }
+  .btn { display:block; width:100%; padding:12px; margin-top:10px; border:none; border-radius:10px; background:#141210; color:#f3ead8; font-size:14px; font-weight:700; cursor:pointer; }
+  .btn.secondary { background:#fff; color:#141210; border:1.5px solid #d8cfba; }
+  .btn:disabled { opacity:.4; cursor:default; }
+  #status { font-size:13px; color:#555; min-height:20px; margin-top:10px; line-height:1.45; }
+  #stageWrap { text-align:center; }
+  #stage { max-width:100%; height:auto; touch-action:none; cursor:grab;
+    background: repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 0 0/22px 22px;
+    border-radius:10px; border:1px solid #e6dfd2; }
+  #stage:active { cursor:grabbing; }
+  .hint { font-size:12.5px; color:#777; line-height:1.5; margin-top:12px; text-align:left; }
+  .swatches { display:flex; gap:7px; flex-wrap:wrap; }
+  .swatches button { width:30px; height:30px; border-radius:50%; border:2px solid #d8cfba; cursor:pointer; padding:0; }
+  .swatches button.active { border-color:#b98a1c; box-shadow:0 0 0 2px #fbf3df; }
+  #layerPanel { display:none; border-top:1px dashed #ddd; margin-top:14px; padding-top:12px; }
+  .spin { display:inline-block; width:14px; height:14px; border:2px solid #ccc; border-top-color:#b98a1c; border-radius:50%; animation:s 0.8s linear infinite; vertical-align:-2px; }
+  @keyframes s { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<header class="header-inner">
+  <h1>Custom Ornament <span class="proto">BETA</span></h1>
+  <p>ADN Creations - design your own 90 mm Christmas bauble ornament, on our real cut template.</p>
+  <p style="margin-top:8px; font-size:12.5px;">Beta feature: a person checks every design before it is made. Short link: <strong>adncreations.ca/co</strong></p>
+  <p style="margin-top:12px;"><a href="/shop.html" style="display:inline-block; background:#b98a1c; color:#fff; font-weight:700; font-size:14px; padding:10px 18px; border-radius:9px; text-decoration:none;">See all our products</a></p>
+</header>
+
+<main>
+  <section class="card">
+    <div class="step">1. Backing</div>
+    <div class="seg">
+      <button id="bkAcrylic" class="active">Transparent acrylic<small>Clear 1/8 in acrylic, your art floats - $15.00</small></button>
+      <button id="bkPlastic">Plastic backing<small>White bauble, full colour print - $7.00</small></button>
+    </div>
+
+    <div class="step">2. Add to your ornament</div>
+    <div class="toolrow">
+      <button id="addPhoto">+ Photo</button>
+      <button id="addText">+ Text</button>
+      <button id="undoBtn">Undo</button>
+      <button id="clearBtn">Clear</button>
+    </div>
+    <input type="file" id="file" accept="image/*" style="display:none">
+    <div style="margin-top:10px; font-size:13px; color:#555;">Shapes:</div>
+    <div class="toolrow" style="margin-top:6px;">
+      <button data-shape="star">Star</button>
+      <button data-shape="heart">Heart</button>
+      <button data-shape="snowflake">Snowflake</button>
+      <button data-shape="cross">Cross</button>
+      <button data-shape="circle">Circle</button>
+    </div>
+
+    <div style="margin-top:14px; font-size:13px; color:#555;">Background colour (inside the bauble):</div>
+    <div class="swatches" id="bgSwatches" style="margin-top:6px;">
+      <button data-bg="" style="background:repeating-conic-gradient(#ddd 0% 25%, #fff 0% 50%) 0 0/10px 10px;" title="None (clear)"></button>
+      <button data-bg="#ffffff" style="background:#ffffff;"></button>
+      <button data-bg="#fdf6e3" style="background:#fdf6e3;"></button>
+      <button data-bg="#b3261e" style="background:#b3261e;"></button>
+      <button data-bg="#1d4e89" style="background:#1d4e89;"></button>
+      <button data-bg="#14532d" style="background:#14532d;"></button>
+      <button data-bg="#141210" style="background:#141210;"></button>
+      <input type="color" id="bgCustom" value="#f3ead8" title="Custom colour">
+    </div>
+    <button class="btn secondary" id="bgPhotoBtn">Use a photo as the background</button>
+    <input type="file" id="bgFile" accept="image/*" style="display:none">
+
+    <div id="layerPanel">
+      <div class="step" style="margin-top:0;">Selected item</div>
+      <div id="textCtl" style="display:none;">
+        <input type="text" id="txtVal" maxlength="60" style="width:100%;" placeholder="Your text">
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <select id="txtFont" style="flex:1;">
+            <option value="Georgia, serif">Classic serif</option>
+            <option value="'Segoe Script', 'Brush Script MT', cursive">Script</option>
+            <option value="Arial, sans-serif">Clean sans</option>
+            <option value="'Arial Black', Arial, sans-serif">Bold</option>
+          </select>
+          <input type="color" id="txtColor" value="#141210">
+        </div>
+      </div>
+      <div id="shapeCtl" style="display:none; align-items:center; gap:8px;">
+        <span style="font-size:13px;">Colour</span> <input type="color" id="shapeColor" value="#b98a1c">
+      </div>
+      <div style="font-size:13px; margin-top:10px;">Size
+        <input type="range" id="lyrSize" min="10" max="200" value="100">
+      </div>
+      <div style="font-size:13px;">Rotation
+        <input type="range" id="lyrRot" min="-180" max="180" value="0">
+      </div>
+      <div class="toolrow" style="margin-top:8px;">
+        <button id="lyrUp">Bring forward</button>
+        <button id="lyrDown">Send back</button>
+        <button id="lyrDup">Duplicate</button>
+        <button id="lyrDel">Delete</button>
+      </div>
+      <button class="btn secondary" id="photoAdj" style="display:none;">Adjust photo inside its frame</button>
+      <p style="font-size:12px; color:#777; margin:6px 0 0;" id="photoAdjHint"></p>
+    </div>
+
+    <div id="status">Add a photo, text or a shape to start. Drag items to move them.</div>
+
+    <div class="step">3. Save your design</div>
+    <button class="btn secondary" id="saveBtn">Save project</button>
+    <p style="font-size:12.5px; color:#777; margin:6px 0 0;" id="saveInfo">Saving gives you a code and a link, so you can reopen the design on any device. Your work also auto-saves in this browser.</p>
+
+    <div class="step">4. Quantity and order</div>
+    <div style="display:flex; justify-content:space-between; font-size:14px;"><span>Quantity</span>
+      <select id="qtySel">
+        <option value="1" selected>1</option><option value="2">2</option><option value="3">3</option>
+        <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+        <option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
+      </select></div>
+    <div id="priceLine" style="font-size:14px; margin-top:6px;">$15.00 each, <b>total $15.00 CAD</b> for 1</div>
+    <button class="btn" id="addCart" style="background:#A67C2E; font-size:16px;">Add to cart</button>
+    <p style="font-size:12.5px; color:#777; margin:8px 0 0;">Then check out from the cart, like any other order. We make them once your order is placed.</p>
+    <button class="btn secondary" id="dlBtn">Download my design (PNG)</button>
+  </section>
+
+  <section class="card" id="stageWrap">
+    <canvas id="stage" width="900" height="1089"></canvas>
+    <p class="hint">This is the real 90 mm bauble outline we cut, tab and hanging hole included. Artwork prints inside the round part. Drag an item to move it, drag the gold corner to resize, the top handle to rotate. On a photo, use "Adjust photo inside its frame" to pan and zoom the picture itself.</p>
+  </section>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+// ---- geometry: Antonio's 90 mm bauble cutout (ornament-bauble-outline-90mm-v1.svg) ----
+// Piece coords in mm: 90 wide x 108.9 high. Disc centre (45, 63.9), R 45, hole (45, 5.85) r 2.7.
+const PIECE_W = 90, PIECE_H = 108.9, CX = 45, CY = 63.9, R = 45;
+const OUTLINE = "M33.903 8.973 Q34.2 7.2 36 7.2 L39.312 7.2 A5.85 5.85 0 1 1 50.688 7.2 L54 7.2 Q55.8 7.2 56.097 8.973 L58.077 20.844 A45 45 0 1 1 31.923 20.844 Z";
+const outlinePath = new Path2D(OUTLINE);
+const discPath = new Path2D(); discPath.arc(CX, CY, R, 0, Math.PI * 2);
+
+const stage = $('stage'), sctx = stage.getContext('2d');
+const VIEW_SCALE = 10; // canvas px per mm (900 x 1089)
+
+let backing = 'acrylic';           // 'acrylic' | 'plastic'
+let bgColor = '';                  // '' = none
+let bgPhoto = null;                // {img, src}
+let layers = [];                   // bottom -> top
+let selected = -1;
+let history = [];
+let adjustPhoto = false;
+
+const PRICES = { acrylic: 1500, plastic: 700 };
+function unitCents(){ return PRICES[backing]; }
+function setStatus(t){ $('status').innerHTML = t; }
+
+// ---- image loading / storage prep ----
+function fileToDataURL(file, cb){
+  const rd = new FileReader();
+  rd.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      // downscale for storage sanity, keep format (alpha survives as PNG)
+      const MAX = 1400;
+      let w = img.naturalWidth, h = img.naturalHeight;
+      if (Math.max(w, h) > MAX){ const k = MAX / Math.max(w, h); w = Math.round(w * k); h = Math.round(h * k); }
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      const url = c.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.88);
+      const img2 = new Image();
+      img2.onload = () => cb(img2, url);
+      img2.src = url;
+    };
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(file);
+}
+function loadImg(src){ return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
+
+// ---- layer factories ----
+function addImageLayer(img, src){
+  const ar = img.naturalHeight / img.naturalWidth;
+  const w = 62, h = Math.min(80, w * ar);
+  layers.push({ kind:'photo', img, src, x:0, y:0, w, h: Math.max(14, h), rot:0, zoom:1, ox:0, oy:0 });
+  selected = layers.length - 1; afterChange('Photo added. Drag to move, gold corner to resize.');
+}
+function addTextLayer(){
+  layers.push({ kind:'text', text:'Your text', font:'Georgia, serif', size:11, color:'#141210', x:0, y:18, rot:0 });
+  selected = layers.length - 1; afterChange('Text added. Edit it in the panel on the left.');
+}
+function addShapeLayer(shape){
+  layers.push({ kind:'shape', shape, color:'#b98a1c', size:22, x:0, y:-14, rot:0 });
+  selected = layers.length - 1; afterChange('Shape added.');
+}
+
+// ---- drawing ----
+function drawShapePath(ctx, shape, s){
+  ctx.beginPath();
+  if (shape === 'circle'){ ctx.arc(0, 0, s/2, 0, Math.PI*2); }
+  else if (shape === 'heart'){
+    ctx.moveTo(0, s*0.42);
+    ctx.bezierCurveTo(-s*0.62, s*0.02, -s*0.34, -s*0.5, 0, -s*0.18);
+    ctx.bezierCurveTo(s*0.34, -s*0.5, s*0.62, s*0.02, 0, s*0.42);
+  } else if (shape === 'star'){
+    for (let i = 0; i < 10; i++){
+      const r = i % 2 ? s*0.21 : s/2, a = -Math.PI/2 + i * Math.PI/5;
+      const px = Math.cos(a)*r, py = Math.sin(a)*r;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+  } else if (shape === 'cross'){
+    const w = s*0.16, h = s/2, cw = s*0.34;
+    ctx.moveTo(-w, -h); ctx.lineTo(w, -h); ctx.lineTo(w, -w); ctx.lineTo(cw, -w);
+    ctx.lineTo(cw, w); ctx.lineTo(w, w); ctx.lineTo(w, h); ctx.lineTo(-w, h);
+    ctx.lineTo(-w, w); ctx.lineTo(-cw, w); ctx.lineTo(-cw, -w); ctx.lineTo(-w, -w);
+    ctx.closePath();
+  } else if (shape === 'snowflake'){
+    ctx.save(); ctx.lineWidth = Math.max(1.2, s*0.05); ctx.lineCap = 'round';
+    for (let i = 0; i < 6; i++){
+      ctx.rotate(Math.PI/3);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -s/2);
+      ctx.moveTo(0, -s*0.3); ctx.lineTo(-s*0.13, -s*0.43);
+      ctx.moveTo(0, -s*0.3); ctx.lineTo(s*0.13, -s*0.43);
+      ctx.stroke();
+    }
+    ctx.restore(); return;
+  }
+  ctx.fill();
+}
+function layerBounds(L){
+  if (L.kind === 'photo') return { w: L.w, h: L.h };
+  if (L.kind === 'text'){
+    const c = document.createElement('canvas').getContext('2d');
+    c.font = '700 ' + L.size + 'px ' + L.font;
+    return { w: Math.max(8, c.measureText(L.text || ' ').width), h: L.size * 1.25 };
+  }
+  return { w: L.size, h: L.size };
+}
+function drawLayer(ctx, L){
+  ctx.save();
+  ctx.translate(CX + L.x, CY + L.y);
+  ctx.rotate((L.rot || 0) * Math.PI / 180);
+  if (L.kind === 'photo'){
+    ctx.save();
+    ctx.beginPath(); ctx.rect(-L.w/2, -L.h/2, L.w, L.h); ctx.clip();
+    const iw = L.img.naturalWidth, ih = L.img.naturalHeight;
+    const cover = Math.max(L.w / iw, L.h / ih) * (L.zoom || 1);
+    const dw = iw * cover, dh = ih * cover;
+    ctx.drawImage(L.img, -dw/2 + (L.ox || 0), -dh/2 + (L.oy || 0), dw, dh);
+    ctx.restore();
+  } else if (L.kind === 'text'){
+    ctx.font = '700 ' + L.size + 'px ' + L.font;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = L.color;
+    ctx.fillText(L.text || '', 0, 0);
+  } else if (L.kind === 'shape'){
+    ctx.fillStyle = L.color; ctx.strokeStyle = L.color;
+    drawShapePath(ctx, L.shape, L.size);
+  }
+  ctx.restore();
+}
+function render(ctx, w, h, forPrint){
+  const k = w / PIECE_W;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  ctx.lineJoin = 'round';
+  if (!forPrint && backing === 'plastic'){
+    ctx.save(); ctx.fillStyle = '#fdfcf9'; ctx.fill(outlinePath); ctx.restore();
+  }
+  // inside the disc
+  ctx.save(); ctx.clip(discPath);
+  if (backing === 'plastic' && !bgColor && !bgPhoto){
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, PIECE_W, PIECE_H);
+  }
+  if (bgColor){ ctx.fillStyle = bgColor; ctx.fillRect(0, 0, PIECE_W, PIECE_H); }
+  if (bgPhoto){
+    const iw = bgPhoto.img.naturalWidth, ih = bgPhoto.img.naturalHeight;
+    const cover = Math.max((R*2) / iw, (R*2) / ih);
+    ctx.drawImage(bgPhoto.img, CX - iw*cover/2, CY - ih*cover/2, iw*cover, ih*cover);
+  }
+  for (const L of layers) drawLayer(ctx, L);
+  ctx.restore();
+  if (!forPrint){
+    // tab + outline + hole, editor only
+    ctx.save();
+    ctx.strokeStyle = 'rgba(20,18,16,.55)'; ctx.lineWidth = 0.45;
+    ctx.stroke(outlinePath);
+    ctx.beginPath(); ctx.arc(CX, 5.85, 2.7, 0, Math.PI*2);
+    ctx.strokeStyle = 'rgba(20,18,16,.45)'; ctx.stroke();
+    ctx.restore();
+    if (selected >= 0 && layers[selected]) drawSelection(ctx, layers[selected]);
+  }
+}
+function drawSelection(ctx, L){
+  const b = layerBounds(L);
+  ctx.save();
+  ctx.translate(CX + L.x, CY + L.y);
+  ctx.rotate((L.rot || 0) * Math.PI / 180);
+  ctx.strokeStyle = '#b98a1c'; ctx.lineWidth = 0.5; ctx.setLineDash([2, 1.6]);
+  ctx.strokeRect(-b.w/2, -b.h/2, b.w, b.h);
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(0, -b.h/2); ctx.lineTo(0, -b.h/2 - 7); ctx.stroke();
+  // rotate handle
+  ctx.beginPath(); ctx.arc(0, -b.h/2 - 7, 2.4, 0, Math.PI*2);
+  ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+  // scale handle
+  ctx.beginPath(); ctx.arc(b.w/2, b.h/2, 2.6, 0, Math.PI*2);
+  ctx.fillStyle = '#b98a1c'; ctx.fill();
+  ctx.restore();
+}
+function draw(){ render(sctx, stage.width, stage.height, false); refreshPanel(); }
+
+// ---- hit testing / dragging ----
+function toMM(e){
+  const r = stage.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / r.width * PIECE_W, y: (e.clientY - r.top) / r.height * PIECE_H };
+}
+function localPoint(L, p){
+  const dx = p.x - (CX + L.x), dy = p.y - (CY + L.y);
+  const a = -(L.rot || 0) * Math.PI / 180;
+  return { x: dx * Math.cos(a) - dy * Math.sin(a), y: dx * Math.sin(a) + dy * Math.cos(a) };
+}
+function hitHandle(L, p){
+  const b = layerBounds(L), lp = localPoint(L, p);
+  if (Math.hypot(lp.x - b.w/2, lp.y - b.h/2) < 4.5) return 'scale';
+  if (Math.hypot(lp.x, lp.y + b.h/2 + 7) < 4.5) return 'rotate';
+  return null;
+}
+function hitLayer(p){
+  for (let i = layers.length - 1; i >= 0; i--){
+    const L = layers[i], b = layerBounds(L), lp = localPoint(L, p);
+    if (Math.abs(lp.x) <= b.w/2 + 1 && Math.abs(lp.y) <= b.h/2 + 1) return i;
+  }
+  return -1;
+}
+let drag = null;
+stage.addEventListener('pointerdown', e => {
+  const p = toMM(e);
+  if (selected >= 0 && layers[selected]){
+    const hd = hitHandle(layers[selected], p);
+    if (hd){ drag = { mode: hd, start: p, L: layers[selected], orig: JSON.stringify(serializeLayer(layers[selected])) }; stage.setPointerCapture(e.pointerId); return; }
+  }
+  const i = hitLayer(p);
+  selected = i; adjustPhoto = false;
+  if (i >= 0){
+    drag = { mode: (adjustPhotoWanted() ? 'pan' : 'move'), start: p, L: layers[i], sx: layers[i].x, sy: layers[i].y, sox: layers[i].ox || 0, soy: layers[i].oy || 0 };
+    stage.setPointerCapture(e.pointerId);
+  }
+  draw();
+});
+stage.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const p = toMM(e), L = drag.L;
+  if (drag.mode === 'move'){ L.x = drag.sx + (p.x - drag.start.x); L.y = drag.sy + (p.y - drag.start.y); }
+  else if (drag.mode === 'pan'){ L.ox = drag.sox + (p.x - drag.start.x); L.oy = drag.soy + (p.y - drag.start.y); }
+  else if (drag.mode === 'rotate'){
+    const a = Math.atan2(p.y - (CY + L.y), p.x - (CX + L.x));
+    L.rot = Math.round(a * 180 / Math.PI + 90);
+  } else if (drag.mode === 'scale'){
+    const b = layerBounds(L);
+    const d = Math.max(4, Math.hypot(p.x - (CX + L.x), p.y - (CY + L.y)) * 2);
+    const cur = Math.hypot(b.w, b.h);
+    const f = d / cur;
+    if (L.kind === 'photo'){ L.w = Math.max(10, L.w * f); L.h = Math.max(8, L.h * f); }
+    else if (L.kind === 'text'){ L.size = Math.max(4, L.size * f); }
+    else { L.size = Math.max(5, L.size * f); }
+  }
+  draw();
+});
+stage.addEventListener('pointerup', () => { if (drag){ drag = null; pushHistory(); autosave(); } });
+function adjustPhotoWanted(){ return adjustPhoto && selected >= 0 && layers[selected] && layers[selected].kind === 'photo'; }
+
+// ---- history / persistence ----
+function serializeLayer(L){
+  const o = { kind: L.kind, x: L.x, y: L.y, rot: L.rot || 0 };
+  if (L.kind === 'photo'){ o.src = L.src; o.w = L.w; o.h = L.h; o.zoom = L.zoom || 1; o.ox = L.ox || 0; o.oy = L.oy || 0; }
+  if (L.kind === 'text'){ o.text = L.text; o.font = L.font; o.size = L.size; o.color = L.color; }
+  if (L.kind === 'shape'){ o.shape = L.shape; o.color = L.color; o.size = L.size; }
+  return o;
+}
+function serialize(){
+  return { v: 1, backing, bgColor, bgPhoto: bgPhoto ? { src: bgPhoto.src } : null, layers: layers.map(serializeLayer) };
+}
+async function deserialize(d){
+  backing = d.backing === 'plastic' ? 'plastic' : 'acrylic';
+  bgColor = d.bgColor || '';
+  bgPhoto = null;
+  if (d.bgPhoto && d.bgPhoto.src){ const img = await loadImg(d.bgPhoto.src); if (img) bgPhoto = { img, src: d.bgPhoto.src }; }
+  layers = [];
+  for (const o of (d.layers || [])){
+    if (o.kind === 'photo'){ const img = await loadImg(o.src); if (img) layers.push({ ...o, img }); }
+    else layers.push({ ...o });
+  }
+  selected = -1;
+  syncBackingUI(); draw();
+}
+function pushHistory(){
+  history.push(JSON.stringify(serialize()));
+  if (history.length > 30) history.shift();
+}
+function afterChange(msg){ pushHistory(); autosave(); draw(); if (msg) setStatus(msg); }
+let asT = null;
+function autosave(){
+  clearTimeout(asT);
+  asT = setTimeout(() => { try { localStorage.setItem('adn_ornament_project', JSON.stringify(serialize())); } catch(e){} }, 400);
+}
+
+// ---- toolbar wiring ----
+$('addPhoto').onclick = () => $('file').click();
+$('file').addEventListener('change', () => {
+  const f = $('file').files[0]; if (!f) return;
+  fileToDataURL(f, (img, url) => addImageLayer(img, url));
+  $('file').value = '';
+});
+$('addText').onclick = addTextLayer;
+document.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => addShapeLayer(b.dataset.shape));
+$('clearBtn').onclick = () => { layers = []; bgPhoto = null; bgColor = ''; selected = -1; syncBgUI(); afterChange('Cleared.'); };
+$('undoBtn').onclick = async () => {
+  if (history.length < 2){ setStatus('Nothing to undo.'); return; }
+  history.pop();
+  await deserialize(JSON.parse(history[history.length - 1]));
+  autosave(); setStatus('Undone.');
+};
+$('bgPhotoBtn').onclick = () => $('bgFile').click();
+$('bgFile').addEventListener('change', () => {
+  const f = $('bgFile').files[0]; if (!f) return;
+  fileToDataURL(f, (img, url) => { bgPhoto = { img, src: url }; afterChange('Background photo set. It fills the whole bauble.'); });
+  $('bgFile').value = '';
+});
+function syncBgUI(){
+  document.querySelectorAll('#bgSwatches [data-bg]').forEach(b => b.classList.toggle('active', b.dataset.bg === bgColor));
+}
+document.querySelectorAll('#bgSwatches [data-bg]').forEach(b => b.onclick = () => { bgColor = b.dataset.bg; syncBgUI(); afterChange(); });
+$('bgCustom').addEventListener('input', () => { bgColor = $('bgCustom').value; syncBgUI(); draw(); autosave(); });
+
+// ---- backing / price ----
+function syncBackingUI(){
+  $('bkAcrylic').classList.toggle('active', backing === 'acrylic');
+  $('bkPlastic').classList.toggle('active', backing === 'plastic');
+  refreshPrice();
+}
+$('bkAcrylic').onclick = () => { backing = 'acrylic'; syncBackingUI(); afterChange(); };
+$('bkPlastic').onclick = () => { backing = 'plastic'; syncBackingUI(); afterChange(); };
+function refreshPrice(){
+  const q = parseInt($('qtySel').value, 10), u = unitCents();
+  $('priceLine').innerHTML = '$' + (u/100).toFixed(2) + ' each, <b>total $' + (q*u/100).toFixed(2) + ' CAD</b> for ' + q;
+}
+$('qtySel').addEventListener('change', refreshPrice);
+
+// ---- selection panel ----
+function refreshPanel(){
+  const L = layers[selected];
+  $('layerPanel').style.display = L ? 'block' : 'none';
+  if (!L) return;
+  $('textCtl').style.display = L.kind === 'text' ? 'block' : 'none';
+  $('shapeCtl').style.display = L.kind === 'shape' ? 'flex' : 'none';
+  $('photoAdj').style.display = L.kind === 'photo' ? 'block' : 'none';
+  $('photoAdjHint').textContent = L.kind === 'photo' ? 'Tip: the frame crops the photo. Adjust mode lets you drag the photo inside the frame; use Size for the frame, and the slider below the stage hint for zoom with the mouse wheel over the ornament.' : '';
+  if (L.kind === 'text'){ $('txtVal').value = L.text; $('txtFont').value = L.font; $('txtColor').value = L.color; }
+  if (L.kind === 'shape'){ $('shapeColor').value = L.color; }
+  const b = layerBounds(L);
+  $('lyrSize').value = Math.round(Math.max(b.w, b.h) / 90 * 100);
+  $('lyrRot').value = L.rot || 0;
+  $('photoAdj').textContent = adjustPhoto ? 'Adjusting photo: ON (drag moves the photo)' : 'Adjust photo inside its frame';
+}
+$('txtVal').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.text = $('txtVal').value; draw(); autosave(); } });
+$('txtFont').addEventListener('change', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.font = $('txtFont').value; draw(); autosave(); } });
+$('txtColor').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.color = $('txtColor').value; draw(); autosave(); } });
+$('shapeColor').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'shape'){ L.color = $('shapeColor').value; draw(); autosave(); } });
+$('lyrSize').addEventListener('input', () => {
+  const L = layers[selected]; if (!L) return;
+  const b = layerBounds(L), target = parseFloat($('lyrSize').value) / 100 * 90, cur = Math.max(b.w, b.h), f = target / cur;
+  if (L.kind === 'photo'){ L.w *= f; L.h *= f; } else if (L.kind === 'text'){ L.size *= f; } else { L.size *= f; }
+  draw(); autosave();
+});
+$('lyrRot').addEventListener('input', () => { const L = layers[selected]; if (L){ L.rot = parseFloat($('lyrRot').value); draw(); autosave(); } });
+$('lyrUp').onclick = () => { if (selected >= 0 && selected < layers.length - 1){ const [L] = layers.splice(selected, 1); layers.push(L); selected = layers.length - 1; afterChange(); } };
+$('lyrDown').onclick = () => { if (selected > 0){ const [L] = layers.splice(selected, 1); layers.unshift(L); selected = 0; afterChange(); } };
+$('lyrDup').onclick = () => { if (selected >= 0){ const c = JSON.parse(JSON.stringify(serializeLayer(layers[selected]))); c.x += 4; c.y += 4; deserialize({ v:1, backing, bgColor, bgPhoto: bgPhoto ? { src: bgPhoto.src } : null, layers: [...layers.map(serializeLayer), c] }).then(() => { selected = layers.length - 1; afterChange('Duplicated.'); }); } };
+$('lyrDel').onclick = () => { if (selected >= 0){ layers.splice(selected, 1); selected = -1; afterChange('Deleted.'); } };
+$('photoAdj').onclick = () => { adjustPhoto = !adjustPhoto; refreshPanel(); };
+stage.addEventListener('wheel', e => {
+  if (adjustPhotoWanted()){ e.preventDefault(); const L = layers[selected]; L.zoom = Math.min(5, Math.max(1, (L.zoom || 1) * (e.deltaY < 0 ? 1.08 : 0.93))); draw(); autosave(); }
+}, { passive: false });
+
+// ---- print render + upload ----
+function renderPrint(){
+  const c = document.createElement('canvas');
+  c.width = 3200; c.height = Math.round(3200 * PIECE_H / PIECE_W); // 3872
+  render(c.getContext('2d'), c.width, c.height, true);
+  return c;
+}
+function renderPreview(){
+  const c = document.createElement('canvas');
+  c.width = 700; c.height = Math.round(700 * PIECE_H / PIECE_W);
+  render(c.getContext('2d'), c.width, c.height, false);
+  return c;
+}
+function canvasBlob(c){ return new Promise(res => c.toBlob(res, 'image/png')); }
+async function uploadDesign(){
+  const fd = new FormData();
+  fd.append('print', await canvasBlob(renderPrint()), 'print.png');
+  fd.append('preview', await canvasBlob(renderPreview()), 'preview.png');
+  fd.append('project', JSON.stringify(serialize()));
+  const r = await fetch('/api/ornament-design-upload', { method: 'POST', body: fd });
+  const j = await r.json();
+  if (!r.ok || !j.design_id) throw new Error(j.error || 'upload failed');
+  return j;
+}
+$('saveBtn').onclick = async () => {
+  if (!layers.length && !bgPhoto && !bgColor){ setStatus('Add something to the ornament first.'); return; }
+  setStatus('<span class="spin"></span> Saving your design...');
+  try {
+    const j = await uploadDesign();
+    const link = location.origin + '/co?p=' + j.design_id;
+    $('saveInfo').innerHTML = 'Your design code is <strong>' + j.design_id + '</strong>. Reopen it anytime here: <a href="' + link + '">' + link + '</a>';
+    setStatus('Saved. Your code is ' + j.design_id + '.');
+  } catch (err){ console.error(err); setStatus('Could not save just now. Check your connection and try again.'); }
+};
+$('dlBtn').onclick = () => {
+  const a = document.createElement('a');
+  a.download = 'my-ornament.png'; a.href = renderPrint().toDataURL('image/png'); a.click();
+};
+$('addCart').onclick = async () => {
+  if (!layers.length && !bgPhoto && !bgColor){ setStatus('Add something to the ornament first.'); return; }
+  if (!window.adnCart){ setStatus('The cart is still loading, try again in a second.'); return; }
+  const btn = $('addCart'); btn.disabled = true;
+  setStatus('<span class="spin"></span> Saving your design and adding it to the cart...');
+  try {
+    const j = await uploadDesign();
+    const qty = parseInt($('qtySel').value, 10);
+    window.adnCart.add({
+      pid: 'ornament-custom', name: 'Custom Ornament',
+      img: j.preview_url, qty: qty, unit_cents: unitCents(), add_cents: 0,
+      design: 'Custom orn_' + j.design_id,
+      size: backing === 'acrylic' ? 'Acrylic' : 'Plastic',
+      engraving: 'Backing: ' + (backing === 'acrylic' ? 'Transparent acrylic' : 'Plastic (white bauble)'),
+      saint: '', color: '', initials: '', base: '', sides: ''
+    });
+    setStatus('Added to your cart: ' + qty + ' custom ornament' + (qty > 1 ? 's' : '') + ', ' + (backing === 'acrylic' ? 'transparent acrylic' : 'plastic backing') + '. Open the cart to check out.');
+    window.adnCart.open();
+  } catch (err){ console.error(err); setStatus('Could not save the design just now. Check your connection and try again.'); }
+  btn.disabled = false;
+};
+
+// ---- start: ?p= project, else browser autosave ----
+(async () => {
+  pushHistory();
+  const p = new URLSearchParams(location.search).get('p');
+  if (p){
+    try {
+      const r = await fetch('/api/ornament-project/' + encodeURIComponent(p));
+      if (r.ok){ await deserialize(await r.json()); pushHistory(); setStatus('Design ' + p + ' loaded.'); draw(); return; }
+    } catch (e){}
+    setStatus('That design code was not found. Starting blank.');
+  } else {
+    try {
+      const saved = localStorage.getItem('adn_ornament_project');
+      if (saved){ await deserialize(JSON.parse(saved)); pushHistory(); }
+    } catch (e){}
+  }
+  syncBgUI(); syncBackingUI(); draw();
+})();
+</script>
+<script src="/cart.js"></script>
+</body>
+</html>

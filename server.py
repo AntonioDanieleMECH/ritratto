@@ -62,6 +62,9 @@ DESIGN_UPLOAD_DIR = os.path.join(STATIC_DIR, "design_uploads")
 # and real order designs would have been lost (found 2026-11-23, all test
 # designs 404'd after a deploy). Served by an explicit route below.
 KEYCHAIN_DESIGN_DIR = os.path.join(DATA_DIR, "keychain_designs")
+# Customer ornament designs (2026-11-28, Antonio): same persistent-disk
+# rule as keychain designs — never under static/, deploys wipe that.
+ORNAMENT_DESIGN_DIR = os.path.join(DATA_DIR, "ornament_designs")
 # Photos from the manual-mockup request box on the keychain page: also on
 # the persistent disk, served by an explicit route below.
 MANUAL_REQ_DIR = os.path.join(DATA_DIR, "manual_requests")
@@ -72,6 +75,7 @@ os.makedirs(UPLOADS, exist_ok=True)
 os.makedirs(LAMP_UPLOAD_DIR, exist_ok=True)
 os.makedirs(DESIGN_UPLOAD_DIR, exist_ok=True)
 os.makedirs(KEYCHAIN_DESIGN_DIR, exist_ok=True)
+os.makedirs(ORNAMENT_DESIGN_DIR, exist_ok=True)
 os.makedirs(MANUAL_REQ_DIR, exist_ok=True)
 try:
     if os.path.isdir(_LEGACY_KC_DIR):
@@ -1110,6 +1114,22 @@ def seed():
     # Tiered $4.00 down to $3.00 (Antonio, 2026-11-23): NOT the saint
     # crew ladder. Idempotent price fix for the already-seeded row.
     conn.execute("UPDATE products SET price_cents=400 WHERE id='keychain-custom-photo'")
+    # Custom ornament designer (2026-11-28, Antonio): the
+    # /custom-ornament.html page, on his real 90 mm bauble cutout.
+    # Backing priced server-side in both checkouts: transparent acrylic
+    # $15.00, plastic backing $7.00 (his standing ornament prices).
+    if not conn.execute("SELECT id FROM products WHERE id='ornament-custom'").fetchone():
+        conn.execute(
+            "INSERT INTO products (id, name, name_fr, price_cents, photo, "
+            "description, description_fr, story, story_fr, depts, "
+            "stock, preorder, preorder_ship_date, engravable, purchasable, custom_link, "
+            "active, sort, created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            ('ornament-custom', 'Custom Ornament', 'Ornement personnalisé', 1500,
+             '/img/products/nativity-3.png',
+             'Design your own 90 mm Christmas bauble: add photos, text and shapes on the real ornament template, then choose transparent acrylic ($15.00) or a white plastic bauble ($7.00). Made in Montreal.',
+             "Créez votre propre boule de Noël de 90 mm : ajoutez photos, texte et formes sur le vrai modèle d'ornement, puis choisissez l'acrylique transparent (15,00 $) ou la boule en plastique blanc (7,00 $). Fait à Montréal.",
+             '', '', json.dumps(["religious"]),
+             None, 0, "", 0, 1, "/custom-ornament.html", 1, 62, now_iso()))
     # 2026-11-07 review fixes: refreshed EN names, 53 mm size line in the
     # descriptions, in-hand photos in five galleries. Idempotent.
     for _pid, _nen, _nfr, _cat, _sen, _sfr in _KC:
@@ -2249,6 +2269,7 @@ def sacred_shell(title, description, body, lang="fr", theme="sacred", active="",
         brand = '<a class="s-brand" href="/">ADN <span>Creations</span></a>'
         nav_items = [("/keychains", "Porte-clés" if lang == "fr" else "Saint keychains", ""),
                      ("/ck", "Porte-clés photo · Bêta" if lang == "fr" else "Photo keychains · Beta", ""),
+                     ("/co", "Ornement · Bêta" if lang == "fr" else "Ornament · Beta", ""),
                      ("/shop.html", "Lampes" if lang == "fr" else "Lamps", ""),
                      ("/#saints", "Par saint" if lang == "fr" else "By saint", ""),
                      ("/#cadeaux", "Cadeaux" if lang == "fr" else "Gifts", ""),
@@ -2521,6 +2542,20 @@ def home_page(lang):
         'border-radius:14px;padding:22px 24px">'
         f'<h2 style="margin-top:0">{h(ck_h)}</h2><p>{h(ck_d)}</p>'
         f'<p><a class="btn btn-gold" href="/ck">{h(ck_b)}</a></p></div></section>')
+    # Custom ornament designer (2026-11-28, Antonio): same gold box
+    # treatment as the keychain designer, right under it.
+    co_h = ("Ton propre ornement, sur notre vrai modèle" if lang == "fr"
+            else "Your own ornament, on our real template")
+    co_d = ("Ajoute photos, texte et formes sur la boule de 90 mm que nous découpons, "
+            "en acrylique transparent ou sur fond plastique. (Bêta)" if lang == "fr" else
+            "Add photos, text and shapes on the 90 mm bauble we cut, in transparent "
+            "acrylic or on a plastic backing. (Beta)")
+    co_b = "Créer mon ornement" if lang == "fr" else "Create my ornament"
+    parts.append(
+        '<section class="section"><div style="border:2px solid #b98a1c;background:#fbf3df;color:#241f16;'
+        'border-radius:14px;padding:22px 24px">'
+        f'<h2 style="margin-top:0">{h(co_h)}</h2><p>{h(co_d)}</p>'
+        f'<p><a class="btn btn-gold" href="/co">{h(co_b)}</a></p></div></section>')
 
     parts.append(_saint_suggest_section(lang))
     # by saint
@@ -3448,6 +3483,16 @@ def ck_short():
     a physical keychain): adncreations.ca/ck (Antonio, 2026-11-23)."""
     track_visit("/ck")
     return redirect("/custom-keychain.html", code=302)
+
+
+@app.route("/co")
+def co_short():
+    """Short link for the custom ornament designer: adncreations.ca/co
+    (Antonio, 2026-11-28). A ?p=<design code> query is preserved so a
+    saved project link reopens the design."""
+    track_visit("/co")
+    qs = request.query_string.decode("utf-8", "ignore")
+    return redirect("/custom-ornament.html" + (("?" + qs) if qs else ""), code=302)
 
 
 @app.route("/keychains")
@@ -4658,6 +4703,12 @@ def api_checkout():
         _de = kc_design_error((data.get("design") or ""), lang)
         if _de:
             return jsonify({"error": _de}), 400
+    if pid == CUSTOM_ORN_PID:
+        # Custom ornaments: the uploaded design files must exist
+        # (Antonio, 2026-11-28). Backing price is derived server-side.
+        _de = orn_design_error((data.get("design") or ""), lang)
+        if _de:
+            return jsonify({"error": _de}), 400
     engraving = (data.get("engraving_text") or "").strip()[:200]
     design = (data.get("design") or "").strip()[:60]
     saint = (data.get("saint") or "").strip()[:40]
@@ -4705,7 +4756,9 @@ def api_checkout():
             return jsonify({"error": str(e)}), 400
         engraving = sides_summary(_clean_sides, lang)[:1500]
     # Size variants (mini bust: Small $19.99 / Large $29.99, MSRP + $5).
-    if pid == CUSTOM_KC_PID:
+    if pid == CUSTOM_ORN_PID:
+        amount = orn_unit_cents(size) * qty  # backing price, server-side
+    elif pid == CUSTOM_KC_PID:
         amount = kc_custom_unit_cents(qty, size) * qty  # tiered + size, not the crew ladder
         _bn = kc_back_name(data.get("sides"))
         if _bn:
@@ -4850,6 +4903,10 @@ def api_cart_checkout():
             _de = kc_design_error((it.get("design") or ""), lang)
             if _de:
                 return jsonify({"error": _de}), 400
+        if pid == CUSTOM_ORN_PID:
+            _de = orn_design_error((it.get("design") or ""), lang)
+            if _de:
+                return jsonify({"error": _de}), 400
         engraving = (it.get("engraving_text") or "").strip()[:200]
         design = (it.get("design") or "").strip()[:60]
         saint = (it.get("saint") or "").strip()[:40]
@@ -4895,7 +4952,9 @@ def api_cart_checkout():
         if _pool and color not in LIGHTER_COLORS:
             return jsonify({"error": t(lang, "err_stock")}), 400
         # Same pricing rules as /api/checkout.
-        if pid == CUSTOM_KC_PID:
+        if pid == CUSTOM_ORN_PID:
+            line_amount = orn_unit_cents(size) * qty  # backing price, server-side
+        elif pid == CUSTOM_KC_PID:
             line_amount = kc_custom_unit_cents(qty, size) * qty  # tiered + size, not the crew ladder
             _bn = kc_back_name(it.get("sides"))
             if _bn:
@@ -5724,6 +5783,88 @@ def keychain_design_upload():
                     "preview_url": f"/keychain_designs/kc_{did}_prev.png",
                     "cutout_url": f"/keychain_designs/kc_{did}_cut.png",
                     "original_url": f"/keychain_designs/kc_{did}_orig.jpg"})
+
+
+CUSTOM_ORN_PID = "ornament-custom"
+ORN_ACRYLIC_CENTS = 1500   # transparent acrylic (Antonio's $15 ornament price)
+ORN_PLASTIC_CENTS = 700    # plastic backing (Antonio's $7 printed price)
+
+
+@app.route("/ornament_designs/<path:fname>")
+def ornament_design_file(fname):
+    """Serve a saved custom-ornament design (print / preview) from the
+    persistent disk. Basename only, no traversal."""
+    return send_from_directory(ORNAMENT_DESIGN_DIR, os.path.basename(fname))
+
+
+def orn_design_error(design, lang):
+    """A custom ornament order is useless without its design files. The
+    designer page uploads print + preview + project first and puts the id
+    in the line's design field as 'Custom orn_<id>'."""
+    m = re.search(r"orn_([0-9a-f]{10})", design or "")
+    if not m:
+        return ("Missing ornament design. Go back to the designer and add it again."
+                if lang == "en" else
+                "Design de l'ornement manquant. Retournez au designer et ajoutez-le à nouveau.")
+    did = m.group(1)
+    for suffix in ("_print.png", "_prev.png", "_project.json"):
+        if not os.path.isfile(os.path.join(ORNAMENT_DESIGN_DIR, "orn_" + did + suffix)):
+            return ("Missing ornament design. Go back to the designer and add it again."
+                    if lang == "en" else
+                    "Design de l'ornement manquant. Retournez au designer et ajoutez-le à nouveau.")
+    return None
+
+
+def orn_unit_cents(size_raw):
+    """Backing rides in the line's size field: 'Plastic' = $7.00,
+    anything else (default 'Acrylic') = $15.00."""
+    return ORN_PLASTIC_CENTS if (size_raw or "").strip() == "Plastic" else ORN_ACRYLIC_CENTS
+
+
+@app.route("/api/ornament-design-upload", methods=["POST"])
+def ornament_design_upload():
+    """Save one custom ornament design: the full-res print PNG, a preview
+    and the editable project JSON, under one design id."""
+    prt = request.files.get("print")
+    prev = request.files.get("preview")
+    project = (request.form.get("project") or "").strip()
+    if not prt or not prev or not project:
+        return jsonify({"error": "missing files"}), 400
+    if len(project) > 12_000_000:
+        return jsonify({"error": "project too large"}), 400
+    try:
+        json.loads(project)
+    except ValueError:
+        return jsonify({"error": "bad project data"}), 400
+    did = uuid.uuid4().hex[:10]
+    try:
+        im = Image.open(prt.stream)
+        if max(im.size) > 3400:
+            im.thumbnail((3400, 3400), Image.LANCZOS)
+        im.save(os.path.join(ORNAMENT_DESIGN_DIR, f"orn_{did}_print.png"), "PNG")
+        pv = Image.open(prev.stream)
+        pv.thumbnail((900, 900), Image.LANCZOS)
+        pv.save(os.path.join(ORNAMENT_DESIGN_DIR, f"orn_{did}_prev.png"), "PNG")
+        with open(os.path.join(ORNAMENT_DESIGN_DIR, f"orn_{did}_project.json"), "w", encoding="utf-8") as f:
+            f.write(project)
+    except Exception:
+        return jsonify({"error": "could not read those images"}), 400
+    return jsonify({"design_id": did,
+                    "preview_url": f"/ornament_designs/orn_{did}_prev.png",
+                    "print_url": f"/ornament_designs/orn_{did}_print.png"})
+
+
+@app.route("/api/ornament-project/<did>")
+def ornament_project_get(did):
+    """Return a saved ornament project JSON so the designer can reopen it
+    from a shared link (/co?p=<did>)."""
+    if not re.fullmatch(r"[0-9a-f]{10}", did or ""):
+        return jsonify({"error": "bad id"}), 400
+    path = os.path.join(ORNAMENT_DESIGN_DIR, f"orn_{did}_project.json")
+    if not os.path.isfile(path):
+        return jsonify({"error": "not found"}), 404
+    with open(path, encoding="utf-8") as f:
+        return Response(f.read(), mimetype="application/json")
 
 
 @app.route("/api/keychain-manual-request", methods=["POST"])
