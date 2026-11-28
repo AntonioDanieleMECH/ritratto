@@ -12,6 +12,15 @@
   header p { margin:4px 0 0; font-size:13px; opacity:.85; }
   .proto { background:#b98a1c; color:#fff; font-size:12px; font-weight:700; padding:3px 8px; border-radius:20px; vertical-align:middle; margin-left:8px;}
   .examples { max-width:1060px; margin:0 auto; padding:6px 16px 56px; }
+  /* Manual mockup request: a normal in-flow section at the BOTTOM of the
+     page (it used to share the .examples class and got pinned over the
+     right-hand rail - fixed 2026-11-28). */
+  .manualbox { max-width:1060px; margin:26px auto 64px; margin-right:100px;
+    padding:24px 22px; background:#fff; border:1px solid #e6dfd2; border-radius:14px; }
+  .manualbox h2 { font-size:20px; margin:0 0 6px; }
+  .manualbox p { color:#555; font-size:14px; line-height:1.5; }
+  @media (max-width:480px){ .manualbox { margin-right:90px; } }
+  @media (min-width:821px){ .manualbox { margin-right:156px; } }
   .examples h2 { font-size:20px; margin:0 0 6px; }
   .examples p { color:#555; font-size:14px; line-height:1.5; }
   .exgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:14px; margin:16px 0 8px; }
@@ -204,7 +213,7 @@
   <p><a href="/keychains">See all 19 saint keychains</a></p>
 </section>
 
-<section class="examples" id="manualBox">
+<section class="manualbox" id="manualBox">
   <h2>Is the generator not doing your photo justice?</h2>
   <p>If your design is not generating properly, do not give up on it. Send us your photos and tell us what you have in mind, and we will make the mockup by hand and email it back to you.</p>
   <form id="mrForm" style="max-width:640px; margin-top:14px;">
