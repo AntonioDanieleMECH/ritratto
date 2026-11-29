@@ -1185,6 +1185,15 @@ def seed():
             conn.execute(
                 "INSERT INTO product_photos (id, product_id, photo, sort, is_scale, created) "
                 "VALUES (?,?,?,?,?,?)", (_phid2, _pid2, _ph2, _s2, 0, now_iso()))
+    # Antonio approved the professional shoot of the Madonna dei Cristiani
+    # ornament (2026-11-29): it joins the custom ornament product gallery
+    # as a finished-piece example.
+    if not conn.execute("SELECT id FROM product_photos WHERE id='php_ornament_custom_mdc'").fetchone():
+        conn.execute(
+            "INSERT INTO product_photos (id, product_id, photo, sort, is_scale, created) "
+            "VALUES (?,?,?,?,?,?)",
+            ('php_ornament_custom_mdc', 'ornament-custom',
+             '/img/products/ornament-mdc-shoot.jpg', 0, 0, now_iso()))
     # Antonio (2026-11-29): the Oratory shot is the gold ornament's main
     # photo; the rest of the gallery follows behind it.
     conn.execute("UPDATE products SET photo='/img/products/ornament-nativity-gold-4.jpg' "
