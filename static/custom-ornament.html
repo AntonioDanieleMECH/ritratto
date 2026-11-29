@@ -122,6 +122,10 @@
   #hintBox .sm-less { display:none; }
   #hintBox[open ] .sm-less { display:inline; }
   #hintBox[open ] .sm-more { display:none; }
+  /* Desktop: no dropdown at all, the instructions just show (Antonio,
+     2026-11-29). The script opens the box on wide screens; hiding the
+     summary line makes it look exactly like the old plain paragraph. */
+  @media (min-width: 821px){ #hintBox summary { display:none; } }
   .swatches { display:flex; gap:7px; flex-wrap:wrap; }
   .swatches button { width:30px; height:30px; border-radius:50%; border:2px solid #d8cfba; cursor:pointer; padding:0; }
   .swatches button.active { border-color:#b98a1c; box-shadow:0 0 0 2px #fbf3df; }
