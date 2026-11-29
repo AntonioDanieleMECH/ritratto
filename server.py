@@ -1185,6 +1185,16 @@ def seed():
             conn.execute(
                 "INSERT INTO product_photos (id, product_id, photo, sort, is_scale, created) "
                 "VALUES (?,?,?,?,?,?)", (_phid2, _pid2, _ph2, _s2, 0, now_iso()))
+    # Antonio (2026-11-29): the Oratory shot is the gold ornament's main
+    # photo; the rest of the gallery follows behind it.
+    conn.execute("UPDATE products SET photo='/img/products/ornament-nativity-gold-4.jpg' "
+                 "WHERE id='ornament-nativity-gold'")
+    for _phid3, _s3 in [('php_ornament_nativity_gold_3', 0),
+                        ('php_ornament_nativity_gold_0', 1),
+                        ('php_ornament_nativity_gold_1', 2),
+                        ('php_ornament_nativity_gold_2', 3),
+                        ('php_ornament_nativity_gold_4', 4)]:
+        conn.execute("UPDATE product_photos SET sort=? WHERE id=?", (_s3, _phid3))
     # Antonio (2026-11-29): the balcony glow shot and the event-table shot
     # come out of the blue ornament gallery; only the two clean photos stay.
     conn.execute("DELETE FROM product_photos WHERE product_id='ornament-nativity-blue' "
