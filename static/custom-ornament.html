@@ -354,7 +354,10 @@
 
   <section class="card" id="stageWrap">
     <canvas id="stage" width="900" height="1089"></canvas>
-    <p class="hint">This is the bauble outline we cut (approximately 90 mm), tab and hanging hole included. Artwork prints on the round part and on the tab; the hole itself is cut out. Drag an item to move it, drag the gold corner to resize, the top handle to rotate, and use the Delete button in the edit box (or the Delete key) to remove the selected item. On a photo, use "Adjust photo inside its frame" to pan and zoom the picture itself.</p>
+    <details id="hintBox">
+      <summary style="font-size:12.5px; color:#777; cursor:pointer; margin-top:12px; text-align:left;">How it works <span style="color:#8a6d1a; text-decoration:underline;">See more</span></summary>
+      <p class="hint" style="margin-top:6px;">This is the bauble outline we cut (approximately 90 mm), tab and hanging hole included. Artwork prints on the round part and on the tab; the hole itself is cut out. Drag an item to move it, drag the gold corner to resize, the top handle to rotate, and use the Delete button in the edit box (or the Delete key) to remove the selected item. On a photo, use "Adjust photo inside its frame" to pan and zoom the picture itself.</p>
+    </details>
     <div id="floatPanel">
       <div id="fpGrip"><span id="fpGripDrag" title="Drag to move this panel">⠿ drag to move</span><button type="button" id="fpMin" title="Minimize">–</button></div>
       <div class="fp-row fp-textonly">
@@ -1155,6 +1158,9 @@ async function buildTemplateRail(){
   }
 }
 buildTemplateRail();
+// The how-it-works text starts collapsed so it does not eat the phone
+// screen (Antonio, 2026-11-29); on wide screens it starts open.
+if (window.innerWidth > 820) $('hintBox').open = true;
 $('bgPhotoBtn').onclick = () => $('bgFile').click();
 $('bgFile').addEventListener('change', () => {
   const f = $('bgFile').files[0]; if (!f) return;
