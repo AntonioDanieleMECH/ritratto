@@ -119,6 +119,17 @@
   #layerPanel { display:none; border-top:1px dashed #ddd; margin-top:14px; padding-top:12px; }
   .spin { display:inline-block; width:14px; height:14px; border:2px solid #ccc; border-top-color:#b98a1c; border-radius:50%; animation:s 0.8s linear infinite; vertical-align:-2px; }
   @keyframes s { to { transform:rotate(360deg); } }
+
+  /* Mobile: no side rail. The examples move to the end of the page in a
+     two-column grid and the designer uses the full width (Antonio, 2026-11-29). */
+  @media (max-width:820px){
+    .examples { position:static; width:auto; max-height:none; overflow:visible; margin:22px 12px 36px; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .examples h2, .examples h3, .examples p { grid-column:1 / -1; }
+    .examples figure { margin:0; }
+    .examples img { height:150px; }
+    main { margin-right:0; }
+    .showcase { margin:0 auto; }
+  }
 </style>
 </head>
 <body>
@@ -128,14 +139,6 @@
   <p style="margin-top:8px; font-size:12.5px;">Beta feature: a person checks every design before it is made. Short link: <strong>adncreations.ca/co</strong></p>
   <p style="margin-top:12px;"><a href="/shop.html" style="display:inline-block; background:#b98a1c; color:#fff; font-weight:700; font-size:14px; padding:10px 18px; border-radius:9px; text-decoration:none;">See all our products</a></p>
 </header>
-
-<aside class="examples">
-  <h2>Our ornaments</h2>
-  <h3>Stained glass</h3>
-  <figure data-start="/img/ornaments/ex-sg-blue-lg.webp"><img src="/img/ornaments/ex-sg-blue-art.webp" alt="Blue stained glass Nativity ornament design" loading="lazy"><figcaption>Nativity, blue</figcaption></figure>
-  <figure data-start="/img/ornaments/ex-sg-gold-lg.webp"><img src="/img/ornaments/ex-sg-gold-art.webp" alt="Gold stained glass Nativity ornament design" loading="lazy"><figcaption>Nativity, gold</figcaption></figure>
-  <p>Tap one to start from it: it becomes your background, then add your own text and touches.</p>
-</aside>
 
 <section class="showcase">
   <h2>Real ornaments, made from designs like yours</h2>
@@ -352,6 +355,14 @@
     <figure><img src="/img/ornaments/ex-classic-mdc.webp" alt="Madonna dei Cristiani church ornament, real printed piece" loading="lazy"><figcaption>Madonna dei Cristiani, Buon Natale, opaque plastic</figcaption></figure>
   </div>
 </section>
+
+<aside class="examples">
+  <h2>Our ornaments</h2>
+  <h3>Stained glass</h3>
+  <figure data-start="/img/ornaments/ex-sg-blue-lg.webp"><img src="/img/ornaments/ex-sg-blue-art.webp" alt="Blue stained glass Nativity ornament design" loading="lazy"><figcaption>Nativity, blue</figcaption></figure>
+  <figure data-start="/img/ornaments/ex-sg-gold-lg.webp"><img src="/img/ornaments/ex-sg-gold-art.webp" alt="Gold stained glass Nativity ornament design" loading="lazy"><figcaption>Nativity, gold</figcaption></figure>
+  <p>Tap one to start from it: it becomes your background, then add your own text and touches.</p>
+</aside>
 
 <script>
 "use strict";
