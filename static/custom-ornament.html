@@ -1097,30 +1097,22 @@ function TEMPLATES(){
   const text = (t, x, y, size, color, font, curve) => ({ kind: 'text', x, y, rot: 0, aboveBorder: false, text: t, font, size, color, curve: curve || 0, outline: '', outlineW: 0 });
   const shape = (s, x, y, size, color) => ({ kind: 'shape', x, y, rot: 0, aboveBorder: false, shape: s, color, size, fill: true, outline: '', outlineW: 0 });
   const base = layers => ({ v: 2, backing: 'acrylic', plasticColor: 'white', backEnabled: false, bgColor: '', tabColor: '', border: { color: '#b98a1c', w: 1.6 }, tabClear: false, bgPhoto: null, layers });
+  // Kept VERY simple on purpose (Antonio, 2026-11-29): short words, small
+  // text well inside the disc, nothing overlapping. The two stained-glass
+  // tap-to-start designs stay as they were, below these in the rail.
   return [
-    { name: "Baby's First Christmas", proj: () => { const p = base([
-        text("Baby's First Christmas", 0, -33, 10, '#b98a1c', BALOO, 55),
-        photo(0, -4, 42, 42, 'circle'),
-        shape('heart', -29, 17, 9, '#e58bb1'), shape('heart', 29, 17, 9, '#e58bb1'),
-        text('2026', 0, 31, 9.5, '#b98a1c', BALOO, 0),
-      ]); p.bgColor = '#fdf3e3'; return p; } },
-    { name: 'Angel Nativity', proj: () => base([
-        { kind: 'photo', x: 0, y: -5, rot: 0, aboveBorder: false, src: '/img/ornaments/ex-sg-blue-lg.webp', w: 57, h: 57, zoom: 1, ox: 0, oy: 0, shape: 'circle' },
-        text('Merry Christmas', 0, 32, 9.5, '#1d3f8a', SCRIPT, 0),
+    { name: 'Merry Christmas', proj: () => base([
+        shape('star', 0, -27, 11, '#b98a1c'),
+        text('Merry', 0, -9, 11.5, '#a31621', BALOO, 0),
+        text('Christmas', 0, 5, 11.5, '#a31621', BALOO, 0),
+        shape('star', -17, 20, 6, '#b98a1c'), shape('star', 17, 20, 6, '#b98a1c'),
+        text('2026', 0, 21, 7.5, '#b98a1c', BALOO, 0),
       ]) },
-    { name: 'Family photo, Buon Natale', proj: () => base([
-        text('BUON NATALE', 0, -35, 11, '#b98a1c', BALOO, 60),
-        photo(0, -3, 58, 44, 'rect'),
-        shape('star', -33, -19, 8, '#b98a1c'), shape('star', 33, -19, 8, '#b98a1c'),
-        text('2026', 0, 33, 9.5, '#b98a1c', BALOO, 0),
+    { name: 'Our Family Christmas', proj: () => base([
+        text('Our Family', 0, -32, 10.5, '#b98a1c', BALOO, 0),
+        photo(0, -1, 40, 40, 'circle'),
+        text('Christmas 2026', 0, 31, 8, '#b98a1c', BALOO, 0),
       ]) },
-    { name: 'Our First Christmas', proj: () => { const p = base([
-        text('Our First Christmas', 0, -33, 9.5, '#ffffff', BALOO, 55),
-        shape('snowflake', -28, -22, 11, '#ffffff'), shape('snowflake', 27, -26, 9, '#ffffff'),
-        photo(0, 0, 37, 37, 'circle'),
-        shape('snowflake', -31, 21, 9, '#ffffff'), shape('snowflake', 30, 25, 11, '#ffffff'),
-        text('2026', 0, 34, 8.5, '#ffffff', BALOO, 0),
-      ]); p.bgColor = '#1d3f8a'; p.border = { color: '#ffffff', w: 1.4 }; return p; } },
   ];
 }
 async function tplThumb(proj){
@@ -1134,7 +1126,9 @@ async function tplThumb(proj){
   return t.toDataURL('image/webp', 0.85);
 }
 async function loadTemplate(t){
-  if (hasContent() && !confirm('Start from this design? Your current design stays saved under My designs below.')) return;
+  // No confirm dialog: the current design is saved first (below) and stays
+  // under My designs, so nothing is lost. A native confirm() also silently
+  // blocked the tap in some browsers (test pass, 2026-11-29).
   if (hasContent() && !draftId){
     setStatus('<span class="spin"></span> Saving your current design first...');
     try { await uploadDesign(true); } catch (e){ setStatus('Could not save your current design. Check your connection and try again.'); return; }
