@@ -1138,6 +1138,45 @@ def seed():
         "UPDATE products SET description=?, description_fr=? WHERE id='ornament-custom'",
         ('Design your own 90 mm Christmas bauble: add photos, text and shapes on the real ornament template, then choose transparent acrylic ($15.00) or a plastic bauble in white, red or green ($10.00, optional printed back +$3.00). Made in Montreal.',
          "Créez votre propre boule de Noël de 90 mm : ajoutez photos, texte et formes sur le vrai modèle d'ornement, puis choisissez l'acrylique transparent (15,00 $) ou la boule en plastique blanc, rouge ou vert (10,00 $, dos imprimé en option +3,00 $). Fait à Montréal."))
+    # Two stained glass Nativity ornaments (2026-11-29, Antonio): his real
+    # printed designs sold as finished products, $15.00 each, with his real
+    # photos of the printed ornaments (no generated product shots).
+    _ORN2 = [
+        ('ornament-nativity-blue', 'Nativity Ornament, Blue Stained Glass',
+         'Ornement de la Nativité, vitrail bleu', 63,
+         'A 90 mm clear acrylic Christmas ornament printed with a stained glass Nativity: the angel above the manger, Mary and Joseph kneeling at either side. The colours glow when the tree lights shine through it. White ribbon included. Made in Montreal.',
+         "Un ornement de Noël en acrylique transparent de 90 mm imprimé d'une Nativité en vitrail : l'ange au-dessus de la crèche, Marie et Joseph agenouillés de chaque côté. Les couleurs s'illuminent quand les lumières du sapin passent au travers. Ruban blanc inclus. Fait à Montréal.",
+         ['/img/products/ornament-nativity-blue.jpg',
+          '/img/products/ornament-nativity-blue-2.jpg',
+          '/img/products/ornament-nativity-blue-3.jpg',
+          '/img/products/ornament-nativity-blue-4.jpg']),
+        ('ornament-nativity-gold', 'Nativity Ornament, Gold Stained Glass',
+         'Ornement de la Nativité, vitrail doré', 64,
+         'A 90 mm clear acrylic Christmas ornament printed with a stained glass Nativity under the star of Bethlehem: Joseph with his lantern, Mary in prayer, the Child in the manger. The colours glow when the tree lights shine through it. White ribbon included. Made in Montreal.',
+         "Un ornement de Noël en acrylique transparent de 90 mm imprimé d'une Nativité en vitrail sous l'étoile de Bethléem : Joseph avec sa lanterne, Marie en prière, l'Enfant dans la crèche. Les couleurs s'illuminent quand les lumières du sapin passent au travers. Ruban blanc inclus. Fait à Montréal.",
+         ['/img/products/ornament-nativity-gold.jpg',
+          '/img/products/ornament-nativity-gold-2.jpg',
+          '/img/products/ornament-nativity-gold-3.jpg']),
+    ]
+    for _oid, _nen, _nfr, _osort, _den, _dfr, _ophotos in _ORN2:
+        if not conn.execute("SELECT id FROM products WHERE id=?", (_oid,)).fetchone():
+            conn.execute(
+                "INSERT INTO products (id, name, name_fr, price_cents, photo, "
+                "description, description_fr, story, story_fr, depts, "
+                "stock, preorder, preorder_ship_date, engravable, purchasable, custom_link, "
+                "active, sort, created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (_oid, _nen, _nfr, 1500, _ophotos[0], _den, _dfr, '', '',
+                 json.dumps(["religious"]), None, 0, "", 0, 1, "", 1, _osort, now_iso()))
+            for _i, _ph in enumerate(_ophotos):
+                conn.execute(
+                    "INSERT INTO product_photos (id, product_id, photo, sort, is_scale, created) "
+                    "VALUES (?,?,?,?,?,?)",
+                    ("php_" + _oid.replace("-", "_") + "_" + str(_i), _oid, _ph,
+                     _i, 0, now_iso()))
+    # Custom ornament product photo: Antonio's real photo of the printed
+    # blue ornament replaces the generated placeholder (2026-11-29).
+    conn.execute("UPDATE products SET photo='/img/products/ornament-nativity-blue.jpg' "
+                 "WHERE id='ornament-custom'")
     # 2026-11-07 review fixes: refreshed EN names, 53 mm size line in the
     # descriptions, in-hand photos in five galleries. Idempotent.
     for _pid, _nen, _nfr, _cat, _sen, _sfr in _KC:
