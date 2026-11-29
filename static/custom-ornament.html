@@ -81,6 +81,12 @@
     background: repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 0 0/22px 22px;
     border-radius:10px; border:1px solid #e6dfd2; }
   #stage:active { cursor:grabbing; }
+  /* Antonio, 2026-11-29: the bauble follows as you scroll the controls,
+     so text edits stay visible while you make them. */
+  @media (min-width:821px){
+    #stageWrap { position:sticky; top:84px; align-self:start; }
+    #stage { max-height:calc(100vh - 240px); }
+  }
   .hint { font-size:12.5px; color:#777; line-height:1.5; margin-top:12px; text-align:left; }
   .swatches { display:flex; gap:7px; flex-wrap:wrap; }
   .swatches button { width:30px; height:30px; border-radius:50%; border:2px solid #d8cfba; cursor:pointer; padding:0; }
