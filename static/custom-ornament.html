@@ -346,12 +346,14 @@
         <span class="fp-note">Outline</span>
         <input type="color" id="fpOutline" value="#141210">
         <label>Thickness <input type="range" id="fpOutlineW" min="0" max="3" step="0.1" value="0"></label>
+        <div class="pal" id="fpOutlinePal" style="flex-basis:100%;"></div>
       </div>
       <div class="fp-row fp-shaperow" style="display:none;">
         <label id="fpFillCtl" style="flex:0;"><input type="checkbox" id="fpFill" checked> Fill</label>
         <span class="fp-note">Outline</span>
         <input type="color" id="fpShOutline" value="#141210">
         <label>Thickness <input type="range" id="fpShOutlineW" min="0" max="6" step="0.25" value="0"></label>
+        <div class="pal" id="fpShOutlinePal" style="flex-basis:100%;"></div>
       </div>
       <div class="fp-row">
         <label>Size <input type="range" id="fpSize" min="10" max="200" value="100"></label>
@@ -482,6 +484,7 @@ function drawShapePath(ctx, shape, s){
     ctx.moveTo(0, s*0.42);
     ctx.bezierCurveTo(-s*0.62, s*0.02, -s*0.34, -s*0.5, 0, -s*0.18);
     ctx.bezierCurveTo(s*0.34, -s*0.5, s*0.62, s*0.02, 0, s*0.42);
+    ctx.closePath(); // without this the outline gets a notch at the bottom tip
   } else if (shape === 'star'){
     for (let i = 0; i < 10; i++){
       const r = i % 2 ? s*0.21 : s/2, a = -Math.PI/2 + i * Math.PI/5;
@@ -994,7 +997,7 @@ stage.addEventListener('wheel', e => {
 // ---- floating quick editor + colour palettes (Antonio, 2026-11-29) ----
 const PALETTE = ['#141210', '#ffffff', '#b98a1c', '#8a5a13', '#c0392b', '#7b1e1e', '#1f4e79', '#2e86de', '#1e7a46', '#14532d', '#6c3483', '#e67e22', '#795548', '#ec87bf', '#808080', '#f5eeda'];
 document.querySelectorAll('.pal').forEach(pal => {
-  const target = pal.id === 'fpPal' ? 'fpColor' : pal.dataset.pal;
+  const target = pal.id === 'fpPal' ? 'fpColor' : pal.id === 'fpOutlinePal' ? 'fpOutline' : pal.id === 'fpShOutlinePal' ? 'fpShOutline' : pal.dataset.pal;
   for (const c of PALETTE){
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'pal-dot'; b.style.background = c; b.title = c;
