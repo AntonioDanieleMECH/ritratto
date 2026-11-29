@@ -2057,6 +2057,14 @@ def seed():
         "commission_pct, created) VALUES ('SIMPLE20', 20, 1, "
         "'Creator: The Simple Catholic (@thesimplecatholic)', 15, ?)",
         (now_iso(),))
+    # FRIENDS: 50% off family-and-friends code (Antonio, 2026-11-29).
+    # PRIVATE like SIMPLE20: never rendered on any public page, banner or
+    # email; Antonio hands it out personally.
+    conn.execute(
+        "INSERT OR IGNORE INTO coupons (code, percent_off, active, note, "
+        "commission_pct, created) VALUES ('FRIENDS', 50, 1, "
+        "'Family and friends 50% off, handed out by Antonio personally', 0, ?)",
+        (now_iso(),))
     conn.commit()
     conn.close()
 
