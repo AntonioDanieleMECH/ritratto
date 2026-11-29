@@ -91,6 +91,8 @@
   #floatPanel button { padding:7px 11px; border-radius:8px; border:1.5px solid #d8cfba; background:#fff; font-weight:600; cursor:pointer; font-size:12.5px; }
   #floatPanel #fpDone { background:#b98a1c; color:#fff; border-color:#b98a1c; }
   #floatPanel .fp-note { font-size:11.5px; color:#777; }
+  #fpGrip { text-align:center; font-size:11px; color:#999; cursor:grab; padding:1px 0 5px; touch-action:none; user-select:none; letter-spacing:.4px; }
+  #fpGrip:active { cursor:grabbing; }
   .pal { display:flex; gap:5px; flex-wrap:wrap; align-items:center; }
   .pal-dot { width:22px; height:22px; border-radius:50%; border:2px solid #d8cfba; cursor:pointer; padding:0; }
   #stage { max-width:100%; height:auto; touch-action:none; cursor:grab;
@@ -305,6 +307,7 @@
     <canvas id="stage" width="900" height="1089"></canvas>
     <p class="hint">This is the real 90 mm bauble outline we cut, tab and hanging hole included. Artwork prints on the round part and on the tab; the hole itself is cut out. Drag an item to move it, drag the gold corner to resize, the top handle to rotate, and press Delete on your keyboard to remove the selected item. On a photo, use "Adjust photo inside its frame" to pan and zoom the picture itself.</p>
     <div id="floatPanel">
+      <div id="fpGrip" title="Drag to move this panel">⠿ drag to move</div>
       <div class="fp-row fp-textonly">
         <input type="text" id="fpText" maxlength="60" placeholder="Your text">
         <select id="fpFont"></select>
@@ -950,6 +953,25 @@ document.querySelectorAll('#floatPanel [data-al]').forEach(btn => btn.onclick = 
   afterChange();
 });
 stage.addEventListener('dblclick', () => { const L = layers[selected]; if (L && L.kind === 'text'){ $('fpText').focus(); $('fpText').select(); } });
+// Drag the floating editor around by its grip (Antonio, 2026-11-29).
+let fpDrag = null;
+$('fpGrip').addEventListener('pointerdown', e => {
+  const fpEl = $('floatPanel'), r = fpEl.getBoundingClientRect(), w = $('stageWrap').getBoundingClientRect();
+  fpEl.style.left = (r.left - w.left) + 'px';
+  fpEl.style.top = (r.top - w.top) + 'px';
+  fpEl.style.bottom = 'auto'; fpEl.style.transform = 'none';
+  fpDrag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+  e.preventDefault();
+});
+window.addEventListener('pointermove', e => {
+  if (!fpDrag) return;
+  const fpEl = $('floatPanel'), w = $('stageWrap').getBoundingClientRect();
+  let x = e.clientX - w.left - fpDrag.dx, y = e.clientY - w.top - fpDrag.dy;
+  x = Math.max(-30, Math.min(x, w.width - 70));
+  y = Math.max(0, Math.min(y, w.height - 40));
+  fpEl.style.left = x + 'px'; fpEl.style.top = y + 'px';
+});
+window.addEventListener('pointerup', () => { fpDrag = null; });
 $('txtOutline').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.outline = $('txtOutline').value; if (!(L.outlineW > 0)) L.outlineW = 0.8; draw(); autosave(); } });
 $('txtOutlineW').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.outlineW = parseFloat($('txtOutlineW').value); if (L.outlineW > 0 && !L.outline) L.outline = $('txtOutline').value; draw(); autosave(); } });
 $('shapeWidth').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'stroke'){ L.width = parseFloat($('shapeWidth').value); draw(); autosave(); } });
