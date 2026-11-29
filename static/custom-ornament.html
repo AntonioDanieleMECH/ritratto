@@ -1125,10 +1125,12 @@ function TEMPLATES(){
       ]) },
     // Antonio's own edit of this template (his screenshot, 2026-11-29):
     // big curved gold words following the border, photo spot in the middle.
+    // EXACT copy of Antonio's own saved design 6745b84988 (read back from
+    // the server 2026-11-29): his sizes, curves, outline widths, positions.
     { name: 'Our Family Christmas', proj: () => { const p = base([
-        { ...text('Our Family', 0, -26, 13.5, '#b98a1c', BALOO, 92), outline: '#141210', outlineW: 0.7 },
-        photo(0, 2, 44, 44, 'circle'),
-        { ...text('Christmas 2026', 0, 34, 12, '#b98a1c', BALOO, -92), outline: '#141210', outlineW: 0.7 },
+        { ...text('Our Family', -0.94, -31.9, 13.5, '#b98a1c', BALOO, 98), outline: '#141210', outlineW: 0.9 },
+        photo(-0.83, 1.65, 44, 44, 'circle'),
+        { ...text('Christmas 2026', 0.12, 36.12, 12, '#b98a1c', BALOO, -97), outline: '#141210', outlineW: 0.8 },
       ]); p.border = { color: '#b98a1c', w: 2.2 }; return p; } },
     // Antonio's own design (his screenshot, 2026-11-29): curved placeholder
     // words on top, the year at the bottom, middle left empty for their art.
