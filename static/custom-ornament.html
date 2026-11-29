@@ -1135,9 +1135,10 @@ function TEMPLATES(){
     // Antonio's own design (his screenshot, 2026-11-29): curved placeholder
     // words on top, the year at the bottom, middle left empty for their art.
     // His words have the thin dark outline on them, like the family one.
+    // EXACT copy of Antonio's saved design 1645e9482d (server, 2026-11-29).
     { name: 'Your words, curved', proj: () => { const p = base([
-        { ...text('Your Text Here', 0, -23, 13, '#b98a1c', BALOO, 88), outline: '#141210', outlineW: 0.7 },
-        { ...text('2026', 0, 30, 15.5, '#b98a1c', BALOO, 0), outline: '#141210', outlineW: 0.7 },
+        { ...text('Your Text Here', 0.24, -31.97, 10.45, '#b98a1c', BALOO, 97), outline: '#141210', outlineW: 0.8 },
+        { ...text('2026', 0.47, 33.42, 15.5, '#b98a1c', BALOO, 0), outline: '#141210', outlineW: 0.8 },
       ]); p.border = { color: '#b98a1c', w: 2.8 }; return p; } },
   ];
 }
