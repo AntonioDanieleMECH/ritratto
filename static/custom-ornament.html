@@ -1123,11 +1123,19 @@ function TEMPLATES(){
         shape('star', -17, 20, 6, '#b98a1c'), shape('star', 17, 20, 6, '#b98a1c'),
         text('2026', 0, 21, 7.5, '#b98a1c', BALOO, 0),
       ]) },
-    { name: 'Our Family Christmas', proj: () => base([
-        text('Our Family', 0, -32, 10.5, '#b98a1c', BALOO, 0),
-        photo(0, -1, 40, 40, 'circle'),
-        text('Christmas 2026', 0, 31, 8, '#b98a1c', BALOO, 0),
-      ]) },
+    // Antonio's own edit of this template (his screenshot, 2026-11-29):
+    // big curved gold words following the border, photo spot in the middle.
+    { name: 'Our Family Christmas', proj: () => { const p = base([
+        text('Our Family', 0, -26, 13.5, '#b98a1c', BALOO, 92),
+        photo(0, 2, 44, 44, 'circle'),
+        text('Christmas 2026', 0, 34, 12, '#b98a1c', BALOO, -92),
+      ]); p.border = { color: '#b98a1c', w: 2.2 }; return p; } },
+    // Antonio's own design (his screenshot, 2026-11-29): curved placeholder
+    // words on top, the year at the bottom, middle left empty for their art.
+    { name: 'Your words, curved', proj: () => { const p = base([
+        text('Your Text Here', 0, -23, 13, '#b98a1c', BALOO, 88),
+        text('2026', 0, 30, 15.5, '#b98a1c', BALOO, 0),
+      ]); p.border = { color: '#b98a1c', w: 2.8 }; return p; } },
   ];
 }
 async function tplThumb(proj){
