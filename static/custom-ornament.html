@@ -165,10 +165,6 @@
       <strong>Vie privée :</strong> pendant que vous créez, votre brouillon, y compris les photos que vous ajoutez, est enregistré automatiquement sur notre serveur. Nous le conservons pour rouvrir votre design, fabriquer votre ornement et le retrouver si vous le perdez. Les brouillons sont gardés 12 mois; un design commandé est gardé avec sa commande. Pour voir ou faire supprimer votre design, écrivez-nous par la boîte de messages sur notre <a href="/contact.html">page Contact</a>.<br>
       <strong>Privacy:</strong> while you design, your draft, including any photos you add, is automatically saved on our server. We keep it to reopen your design, to make your ornament, and to find it again if you lose it. Drafts are kept for 12 months; an ordered design is kept with its order. To see or delete your design, send us a note through the message box on our <a href="/contact.html">Contact page</a>.
     </div>
-    <div class="step">My designs</div>
-    <button id="newDesignBtn" type="button" style="width:100%; padding:10px; font-size:14px; font-weight:600;">+ New design</button>
-    <div id="designThumbs" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"></div>
-    <p style="font-size:12px; color:#777; margin:6px 0 0;">Your last 5 designs stay here. Start a new one whenever you like, then tap any thumbnail to go back to an earlier design. Nothing gets deleted.</p>
     <div class="step">1. Backing</div>
     <div class="seg">
       <button id="bkAcrylic" class="active">Transparent acrylic<small>Clear 1/8 in acrylic, your art floats - $15.00</small></button>
@@ -338,6 +334,11 @@
     <button class="btn" id="addCart" style="background:#A67C2E; font-size:16px;">Add to cart</button>
     <p style="font-size:12.5px; color:#777; margin:8px 0 0;">Then check out from the cart, like any other order. We make them once your order is placed.</p>
     <button class="btn secondary" id="dlBtn">Download my design (PNG)</button>
+
+    <div class="step" style="margin-top:26px;">My designs</div>
+    <button id="newDesignBtn" type="button" style="width:100%; padding:10px; font-size:14px; font-weight:600;">+ New design</button>
+    <div id="designThumbs" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"></div>
+    <p style="font-size:12px; color:#777; margin:6px 0 0;">Your last 5 designs stay here, in the order you made them. Start a new one whenever you like, then tap any thumbnail to go back to an earlier design. Nothing gets deleted.</p>
   </section>
 
   <section class="card" id="stageWrap">
@@ -1225,8 +1226,13 @@ let designList = [];
 try { designList = JSON.parse(localStorage.getItem('adn_ornament_designs') || '[]'); if (!Array.isArray(designList)) designList = []; } catch (e){ designList = []; }
 function noteDesign(code){
   if (!code) return;
-  designList = [code, ...designList.filter(c => c !== code)].slice(0, 5);
-  try { localStorage.setItem('adn_ornament_designs', JSON.stringify(designList)); } catch (e){}
+  // Designs stay put in creation order (Antonio, 2026-11-29): opening one
+  // never moves it. A new design appends at the end; past 5, the oldest
+  // drops off.
+  if (!designList.includes(code)){
+    designList = [...designList, code].slice(-5);
+    try { localStorage.setItem('adn_ornament_designs', JSON.stringify(designList)); } catch (e){}
+  }
   renderDesignBar();
 }
 let _designBarSig = '';
