@@ -79,7 +79,7 @@
   #stageWrap { text-align:center; position:relative; }
   /* Floating quick editor: appears on the bauble when an item is selected,
      so its settings are right there (Antonio, 2026-11-29). */
-  #floatPanel { position:absolute; left:50%; transform:translateX(-50%); bottom:12px; width:min(440px, 94%); background:rgba(255,255,255,.97); border:1.5px solid #b98a1c; border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.18); padding:10px 12px; display:none; z-index:5; text-align:left; }
+  #floatPanel { position:absolute; left:50%; transform:translateX(-50%); bottom:12px; width:min(440px, 94%); max-height:52%; overflow-y:auto; background:rgba(255,255,255,.97); border:1.5px solid #b98a1c; border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.18); padding:10px 12px; display:none; z-index:5; text-align:left; }
   #floatPanel.open { display:block; }
   #floatPanel .fp-row { display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap; }
   #floatPanel .fp-row:first-child { margin-top:0; }
@@ -161,10 +161,13 @@
 
 <main>
   <section class="card">
-    <div style="background:#fdfbf7; border:1px solid #e6dfd2; border-radius:10px; padding:10px 12px; font-size:12px; color:#555; line-height:1.55;">
+    <details style="background:#fdfbf7; border:1px solid #e6dfd2; border-radius:10px; padding:10px 12px; font-size:12px; color:#555; line-height:1.55;">
+      <summary style="cursor:pointer; font-size:12.5px; color:#333;"><strong>Privacy:</strong> your draft auto-saves on our server so you can reopen it. <span style="text-decoration:underline;">Details</span></summary>
+      <div style="margin-top:8px;">
       <strong>Vie privée :</strong> pendant que vous créez, votre brouillon, y compris les photos que vous ajoutez, est enregistré automatiquement sur notre serveur. Nous le conservons pour rouvrir votre design, fabriquer votre ornement et le retrouver si vous le perdez. Les brouillons sont gardés 12 mois; un design commandé est gardé avec sa commande. Pour voir ou faire supprimer votre design, écrivez-nous par la boîte de messages sur notre <a href="/contact.html">page Contact</a>.<br>
       <strong>Privacy:</strong> while you design, your draft, including any photos you add, is automatically saved on our server. We keep it to reopen your design, to make your ornament, and to find it again if you lose it. Drafts are kept for 12 months; an ordered design is kept with its order. To see or delete your design, send us a note through the message box on our <a href="/contact.html">Contact page</a>.
-    </div>
+      </div>
+    </details>
     <div class="step">1. Backing</div>
     <div class="seg">
       <button id="bkAcrylic" class="active">Transparent acrylic<small>Clear 1/8 in acrylic, your art floats - $15.00</small></button>
@@ -332,7 +335,7 @@
       </select></div>
     <div id="priceLine" style="font-size:14px; margin-top:6px;">$15.00 each, <b>total $15.00 CAD</b> for 1</div>
     <button class="btn" id="addCart" style="background:#A67C2E; font-size:16px;">Add to cart</button>
-    <p style="font-size:12.5px; color:#777; margin:8px 0 0;">Then check out from the cart, like any other order. We make them once your order is placed.</p>
+    <p style="font-size:12.5px; color:#777; margin:8px 0 0;">Then check out from the cart, like any other order. We make them once your order is placed. <strong style="color:#8a6d1a;">A real person checks every design before we print it.</strong></p>
     <button class="btn secondary" id="dlBtn">Download my design (PNG)</button>
 
     <div class="step" style="margin-top:26px;">My designs</div>
@@ -343,7 +346,7 @@
 
   <section class="card" id="stageWrap">
     <canvas id="stage" width="900" height="1089"></canvas>
-    <p class="hint">This is the bauble outline we cut (approximately 90 mm), tab and hanging hole included. Artwork prints on the round part and on the tab; the hole itself is cut out. Drag an item to move it, drag the gold corner to resize, the top handle to rotate, and press Delete on your keyboard to remove the selected item. On a photo, use "Adjust photo inside its frame" to pan and zoom the picture itself.</p>
+    <p class="hint">This is the bauble outline we cut (approximately 90 mm), tab and hanging hole included. Artwork prints on the round part and on the tab; the hole itself is cut out. Drag an item to move it, drag the gold corner to resize, the top handle to rotate, and use the Delete button in the edit box (or the Delete key) to remove the selected item. On a photo, use "Adjust photo inside its frame" to pan and zoom the picture itself.</p>
     <div id="floatPanel">
       <div id="fpGrip"><span id="fpGripDrag" title="Drag to move this panel">⠿ drag to move</span><button type="button" id="fpMin" title="Minimize">–</button></div>
       <div class="fp-row fp-textonly">
@@ -389,6 +392,7 @@
         <button type="button" id="fpDone">Done</button>
         <span class="fp-note">Double-click your words on the bauble to type.</span>
       </div>
+      <div class="fp-row" id="fpWarn" style="display:none; color:#b3261e; font-size:12.5px; font-weight:600;"></div>
     </div>
   </section>
 </main>
@@ -1147,8 +1151,23 @@ document.querySelectorAll('.pal').forEach(pal => {
 $('fpFont').innerHTML = $('txtFont').innerHTML;
 function syncFloat(){
   const L = layers[selected];
-  $('floatPanel').classList.toggle('open', !!L);
+  const panel = $('floatPanel');
+  const wasOpen = panel.classList.contains('open');
+  panel.classList.toggle('open', !!L);
   if (!L) return;
+  // On phones the open panel covers the bauble (Claudia's pass, 2026-11-29):
+  // start minimized on small screens until the user expands it themselves.
+  if (!wasOpen && window.innerWidth <= 820 && !fpUserToggled && !panel.classList.contains('min')){
+    panel.classList.add('min'); $('fpMin').textContent = '+'; $('fpMin').title = 'Expand';
+  }
+  // Low-resolution warning (Zazzle does this; saves blurry prints): a photo
+  // stretched past ~150 dpi at its placed size will print soft.
+  const warn = $('fpWarn');
+  if (L.kind === 'photo' && L.img && L.w){
+    const dpi = (L.img.naturalWidth / (L.zoom || 1)) / L.w * 25.4;
+    if (dpi < 150){ warn.style.display = ''; warn.textContent = 'Low resolution at this size: this photo may print soft. A smaller size, or the original photo, will look sharper.'; }
+    else warn.style.display = 'none';
+  } else warn.style.display = 'none';
   document.querySelectorAll('.fp-textonly').forEach(e => e.style.display = L.kind === 'text' ? '' : 'none');
   document.querySelector('.fp-colorrow').style.display = L.kind === 'photo' ? 'none' : '';
   document.querySelector('.fp-strokerow').style.display = L.kind === 'stroke' ? '' : 'none';
@@ -1224,7 +1243,8 @@ $('fpShOutline').addEventListener('input', () => { const L = layers[selected]; i
 $('shapeOutline').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'shape'){ L.outline = $('shapeOutline').value; if (!(L.outlineW > 0)) L.outlineW = L.shape === 'ring' ? 2 : 1; draw(); autosave(); } });
 $('fpShOutlineW').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'shape'){ L.outlineW = parseFloat($('fpShOutlineW').value); if (L.outlineW > 0 && !L.outline && L.shape !== 'ring') L.outline = $('fpShOutline').value; draw(); autosave(); } });
 $('shapeOutlineW').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'shape'){ L.outlineW = parseFloat($('shapeOutlineW').value); if (L.outlineW > 0 && !L.outline && L.shape !== 'ring') L.outline = $('shapeOutline').value; draw(); autosave(); } });
-$('fpMin').onclick = () => { const p = $('floatPanel'); p.classList.toggle('min'); $('fpMin').textContent = p.classList.contains('min') ? '+' : '–'; $('fpMin').title = p.classList.contains('min') ? 'Expand' : 'Minimize'; };
+let fpUserToggled = false;
+$('fpMin').onclick = () => { fpUserToggled = true; const p = $('floatPanel'); p.classList.toggle('min'); $('fpMin').textContent = p.classList.contains('min') ? '+' : '–'; $('fpMin').title = p.classList.contains('min') ? 'Expand' : 'Minimize'; };
 $('borderToggle').onclick = () => { border = border ? null : { color: '#141210', w: 2 }; syncBorderUI(); afterChange(border ? 'Circle border added. It hugs the edge and stays on top.' : 'Circle border removed.'); };
 $('tabClear').addEventListener('change', () => { tabClear = $('tabClear').checked; afterChange(tabClear ? 'Photos now stop at the round part; the top tab stays clear.' : 'Photos can cover the top tab again.'); });
 $('borderColor').addEventListener('input', () => { if (border){ border.color = $('borderColor').value; draw(); autosave(); } });
