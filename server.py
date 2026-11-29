@@ -585,6 +585,20 @@ def db():
          "Commandez avant le {date} pour recevoir vos lampes à temps pour Noël. Retours acceptés.",
          "Commandez avant le {date} pour recevoir vos lampes à temps pour Noël. Retours acceptés sous 1 semaine.",
          "Order by {date} to receive your lamps in time for Christmas. Returns accepted within 1 week."),
+        # WELCOME10 retired (Antonio, 2026-11-29): the email band stops
+        # promising the 10% first-order code.
+        ("email_title",
+         "10 % sur votre première commande",
+         "Des nouvelles de l'atelier",
+         "News from the workshop"),
+        ("email_sub",
+         "Inscrivez-vous pour recevoir votre code WELCOME10, les dates limites de commande pour Noël et nos nouvelles créations.",
+         "Inscrivez-vous pour recevoir les dates limites de commande pour Noël et nos nouvelles créations.",
+         "Sign up for the Christmas order deadlines and news about new pieces."),
+        ("email_button",
+         "Recevoir mon code",
+         "M'inscrire",
+         "Sign up"),
     ]
     for _key, _old_fr, _new_fr, _new_en in _site_text_updates:
         try:
@@ -737,12 +751,16 @@ def db():
         "(pool TEXT, color TEXT, stock INTEGER DEFAULT 0, "
         " PRIMARY KEY (pool, color))"
     )
-    # Public first-order code (2026-10-21, conversion pack): shown on product
-    # pages; usage is tracked because the code is saved on each order.
+    # WELCOME10 retired (Antonio, 2026-11-29): seeded inactive and forced
+    # off below so the code stops working everywhere.
     conn.execute(
         "INSERT OR IGNORE INTO coupons (code, percent_off, active, note, created) "
-        "VALUES ('WELCOME10', 10, 1, 'First order 10% off (public code)', ?)",
+        "VALUES ('WELCOME10', 10, 0, 'Retired 2026-11-29', ?)",
         (now_iso(),))
+    try:
+        conn.execute("UPDATE coupons SET active=0 WHERE code='WELCOME10' AND active=1")
+    except sqlite3.OperationalError:
+        pass
     for ddl in (
         "ALTER TABLE orders ADD COLUMN coupon TEXT DEFAULT ''",
     ):
@@ -2816,7 +2834,7 @@ document.getElementById('nlForm').addEventListener('submit', function(e){{
   .then(function(res){{
     var msg = document.getElementById('nlMsg');
     if (res.body && res.body.ok) {{
-      msg.textContent = '{'Merci ! Votre code : ' if lang == 'fr' else 'Thank you! Your code: '}' + res.body.code;
+      msg.textContent = '{'Merci ! Vous êtes inscrit.' if lang == 'fr' else 'Thank you! You are on the list.'}';
     }} else if (res.status === 400) {{
       msg.textContent = '{'Courriel invalide.' if lang == 'fr' else 'Invalid email.'}';
     }} else {{
@@ -2882,22 +2900,22 @@ def api_newsletter():
     conn.commit()
     conn.close()
     if cur.rowcount:
-        subj = ("Votre code WELCOME10 — ADN Creations" if lang == "fr"
-                else "Your WELCOME10 code — ADN Creations")
-        body = (("Merci de vous être inscrit. Voici votre code de 10 % sur votre première "
-                 "commande : WELCOME10\n\nÀ utiliser sur adncreations.ca\n\nADN Creations, "
+        subj = ("Bienvenue — ADN Creations" if lang == "fr"
+                else "Welcome — ADN Creations")
+        body = (("Merci de vous être inscrit. Vous recevrez les dates limites de commande "
+                 "pour Noël et nos nouvelles créations.\n\nADN Creations, "
                  "204 rue du Saint-Sacrement, bur. 300, Montréal (Québec) H2Y 1W8\n"
                  "Pour ne plus recevoir nos courriels, répondez à celui-ci avec le mot DÉSINSCRIPTION.")
                 if lang == "fr" else
-                ("Thanks for signing up. Here is your 10% first-order code: WELCOME10\n\n"
-                 "Use it on adncreations.ca\n\nADN Creations, 204 Saint-Sacrement St., "
+                ("Thanks for signing up. You will receive the Christmas order deadlines "
+                 "and news about new pieces.\n\nADN Creations, 204 Saint-Sacrement St., "
                  "Suite 300, Montreal, QC H2Y 1W8\n"
                  "To stop receiving our emails, reply to this one with UNSUBSCRIBE."))
         try:
             send_email(email, subj, body)
         except Exception:  # noqa: BLE001
             pass
-    return jsonify({"ok": True, "code": "WELCOME10"})
+    return jsonify({"ok": True})
 
 
 # ---------- workshop + italia (rebuild 2026-10-24) ----------
@@ -3454,7 +3472,7 @@ document.addEventListener("DOMContentLoaded", function(){
 .kc-filters button.on{background:#171310;color:#f3e9d2}
 .kc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:18px}
 .kc-card{background:var(--raised);border:1px solid var(--line2);border-radius:16px;padding:12px;text-align:center}
-.kc-card img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;background:#fff}
+.kc-card img{width:100%;aspect-ratio:4/5;object-fit:contain;border-radius:10px;background:#fff}
 .kc-card h3{font-family:var(--serif);margin:10px 0 2px;font-size:21px}
 .kc-card h3 a{color:var(--ink);text-decoration:none}
 .kc-price{color:#e8c268;font-weight:700;margin:2px 0 10px}
@@ -3469,7 +3487,7 @@ document.addEventListener("DOMContentLoaded", function(){
 .kc-modal-card{background:#fffdf6;color:#241d12;border-radius:18px;max-width:520px;width:100%;padding:18px;position:relative;text-align:center}
 .kc-x{position:absolute;top:8px;right:12px;background:none;border:none;font-size:1.6rem;cursor:pointer;color:#241d12;z-index:2;line-height:1}
 .kc-gal{position:relative}
-.kc-gal img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;background:#fff}
+.kc-gal img{width:100%;aspect-ratio:4/5;object-fit:contain;border-radius:12px;background:#fff}
 .kc-arrow{position:absolute;top:50%;transform:translateY(-50%);background:rgba(23,19,16,.55);color:#fff;border:none;width:38px;height:38px;border-radius:50%;font-size:1.3rem;cursor:pointer;line-height:1}
 .kc-prev{left:8px}.kc-next{right:8px}
 .kc-dots{margin:10px 0 2px}
@@ -4298,7 +4316,6 @@ def product_page(pid):
                         f'<p style="margin:0 0 6px"><strong>{t(lang, "seller_trusted")}</strong></p>'
                         f'<p class="small" style="margin:0 0 6px">{_ship_line}</p>'
                         f'<p class="small" style="margin:0 0 6px">{t(lang, "seller_returns")} {t(lang, "seller_contact")}</p>'
-                        f'<p class="small" style="margin:0 0 6px"><strong>{t(lang, "seller_welcome")}</strong></p>'
                         f'<p class="small muted" style="margin:0">{t(lang, "seller_secure")}</p></div>')
     else:
         buy_html = f'<div class="notice">{t(lang, "coming_soon")}</div>'

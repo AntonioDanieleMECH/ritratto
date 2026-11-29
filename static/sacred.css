@@ -80,7 +80,7 @@ a{color:var(--gold)} a:hover{color:var(--gold-hi)}
 .cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .pcard{background:var(--raised);border:1px solid var(--line);border-radius:8px;overflow:hidden;text-decoration:none;color:var(--ink);display:block}
 .pcard:hover{border-color:var(--gold)}
-.pcard img{width:100%;height:340px;object-fit:cover;display:block}
+.pcard img{width:100%;height:340px;object-fit:contain;display:block}
 .pcard .pc-body{padding:16px}
 .pcard h3{font-size:23px}
 .pcard .occ{color:var(--ink2);font-size:14px;margin:2px 0 6px}
@@ -136,11 +136,11 @@ a{color:var(--gold)} a:hover{color:var(--gold-hi)}
 
 /* product page (sacred chrome) */
 .pd{display:grid;grid-template-columns:1.05fr .95fr;gap:34px;padding:28px 0}
-.pd .gal-main img,.pd .gal-main video{width:100%;height:520px;object-fit:cover;border-radius:6px;display:block;border:1px solid var(--line)}
+.pd .gal-main img,.pd .gal-main video{width:100%;height:520px;object-fit:contain;background:var(--raised);border-radius:6px;display:block;border:1px solid var(--line)}
 .gal-thumbs{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .gal-thumb{border:2px solid var(--line);border-radius:6px;padding:0;background:none;cursor:pointer;width:74px;height:74px;overflow:hidden}
 .gal-thumb.on{border-color:var(--gold)}
-.gal-thumb img,.gal-thumb video{width:100%;height:100%;object-fit:cover;display:block}
+.gal-thumb img,.gal-thumb video{width:100%;height:100%;object-fit:contain;background:var(--raised);display:block}
 .pd h1{font-size:42px;margin:6px 0}
 .pd .occ{color:var(--ink2)}
 .pd .price{font-size:26px;margin:10px 0}
@@ -159,7 +159,7 @@ a{color:var(--gold)} a:hover{color:var(--gold-hi)}
 .specgrid .v{font-family:var(--serif);font-size:19px}
 .stickybar{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--raised);
   border-top:1px solid var(--line2);padding:10px 14px;display:none;align-items:center;gap:12px}
-.stickybar img{width:44px;height:44px;border-radius:6px;object-fit:cover}
+.stickybar img{width:44px;height:44px;border-radius:6px;object-fit:contain;background:var(--raised)}
 .stickybar .nm{font-size:14px;line-height:1.25}
 .stickybar .pr{font-weight:700}
 .stickybar .btn{margin-left:auto;padding:11px 20px;min-height:44px}
@@ -215,7 +215,7 @@ body.atelier .split img{height:auto;object-fit:contain}
 
 /* product gallery inside sacred pages (existing gallery markup) */
 body.sacred .product-gallery #galMainWrap img,body.sacred .product-gallery #galMainWrap video{
-  width:100%;height:520px;object-fit:cover;border-radius:6px;display:block;border:1px solid var(--line)}
+  width:100%;height:520px;object-fit:contain;background:var(--raised);border-radius:6px;display:block;border:1px solid var(--line)}
 body.sacred .pd .field{margin:12px 0}
 body.sacred .pd .field label{display:block;font-size:13.5px;color:var(--ink2);margin-bottom:5px}
 body.sacred .pd input[type=number],body.sacred .pd input[type=text],body.sacred .pd textarea{
