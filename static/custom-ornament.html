@@ -166,10 +166,8 @@
       <strong>Privacy:</strong> while you design, your draft, including any photos you add, is automatically saved on our server. We keep it to reopen your design, to make your ornament, and to find it again if you lose it. Drafts are kept for 12 months; an ordered design is kept with its order. To see or delete your design, send us a note through the message box on our <a href="/contact.html">Contact page</a>.
     </div>
     <div class="step">My designs</div>
-    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-      <button id="newDesignBtn" type="button">+ New design</button>
-      <div id="designThumbs" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
-    </div>
+    <button id="newDesignBtn" type="button" style="width:100%; padding:10px; font-size:14px; font-weight:600;">+ New design</button>
+    <div id="designThumbs" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"></div>
     <p style="font-size:12px; color:#777; margin:6px 0 0;">Your last 5 designs stay here. Start a new one whenever you like, then tap any thumbnail to go back to an earlier design. Nothing gets deleted.</p>
     <div class="step">1. Backing</div>
     <div class="seg">
@@ -1231,17 +1229,32 @@ function noteDesign(code){
   try { localStorage.setItem('adn_ornament_designs', JSON.stringify(designList)); } catch (e){}
   renderDesignBar();
 }
+let _designBarSig = '';
 function renderDesignBar(){
   const bar = $('designThumbs'); if (!bar) return;
+  // The draft auto-save re-notes the current design every few seconds;
+  // rebuilding the thumbnails each time made clicks land on replaced
+  // elements and the images flicker. Only rebuild when something changed.
+  const sig = designList.join(',') + '|' + draftId;
+  if (sig === _designBarSig) return;
+  _designBarSig = sig;
   bar.innerHTML = '';
-  designList.forEach(code => {
+  designList.forEach((code, i) => {
+    const active = code === draftId;
     const b = document.createElement('button');
-    b.type = 'button'; b.title = 'Open design ' + code;
-    b.style.cssText = 'padding:2px; border-radius:10px; background:#fff; cursor:pointer; line-height:0; border:2px solid ' + (code === draftId ? '#b98a1c' : '#ddd');
+    b.type = 'button'; b.title = active ? 'This design is open' : 'Open this design';
+    b.style.cssText = 'position:relative; padding:2px; border-radius:10px; background:#fff; cursor:pointer; line-height:0; border:2px solid ' + (active ? '#b98a1c' : '#ddd');
     const img = document.createElement('img');
-    img.src = '/ornament_designs/orn_' + code + '_prev.png'; img.alt = 'Design ' + code;
-    img.style.cssText = 'width:52px; height:52px; object-fit:contain; border-radius:8px;';
+    img.src = '/ornament_designs/orn_' + code + '_prev.png'; img.alt = 'Design ' + (i + 1);
+    img.style.cssText = 'width:60px; height:60px; object-fit:contain; border-radius:8px; pointer-events:none; display:block;';
     b.appendChild(img);
+    if (active){
+      const tag = document.createElement('span');
+      tag.textContent = 'Open';
+      tag.style.cssText = 'position:absolute; left:50%; transform:translateX(-50%); bottom:-7px; background:#b98a1c; color:#fff; font-size:9px; font-weight:700; padding:1px 6px; border-radius:7px; pointer-events:none;';
+      b.appendChild(tag);
+      b.style.marginBottom = '7px';
+    }
     b.onclick = () => switchDesign(code);
     bar.appendChild(b);
   });
