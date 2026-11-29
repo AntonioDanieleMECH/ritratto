@@ -1171,6 +1171,20 @@ def seed():
                     "VALUES (?,?,?,?,?,?)",
                     ("php_" + _oid.replace("-", "_") + "_" + str(_i), _oid, _ph,
                      _i, 0, now_iso()))
+    # Oratory photos (2026-11-29, Antonio): both ornaments photographed at
+    # Saint Joseph's Oratory, added to the galleries.
+    for _pid2, _phid2, _ph2, _s2 in [
+            ('ornament-nativity-gold', 'php_ornament_nativity_gold_3',
+             '/img/products/ornament-nativity-gold-4.jpg', 3),
+            ('ornament-nativity-gold', 'php_ornament_nativity_gold_4',
+             '/img/products/ornament-nativity-gold-5.jpg', 4),
+            ('ornament-nativity-blue', 'php_ornament_nativity_blue_4',
+             '/img/products/ornament-nativity-blue-5.jpg', 3)]:
+        if not conn.execute("SELECT id FROM product_photos WHERE id=?",
+                            (_phid2,)).fetchone():
+            conn.execute(
+                "INSERT INTO product_photos (id, product_id, photo, sort, is_scale, created) "
+                "VALUES (?,?,?,?,?,?)", (_phid2, _pid2, _ph2, _s2, 0, now_iso()))
     # Antonio (2026-11-29): the balcony glow shot and the event-table shot
     # come out of the blue ornament gallery; only the two clean photos stay.
     conn.execute("DELETE FROM product_photos WHERE product_id='ornament-nativity-blue' "
