@@ -90,12 +90,8 @@
 <aside class="examples">
   <h2>Our ornaments</h2>
   <h3>Stained glass</h3>
-  <figure data-start="/img/ornaments/ex-sg-nativity-lg.webp"><img src="/img/ornaments/ex-sg-nativity.webp" alt="Stained glass Nativity ornament" loading="lazy"><figcaption>Nativity</figcaption></figure>
-  <figure data-start="/img/ornaments/ex-sg-oratory-lg.webp"><img src="/img/ornaments/ex-sg-oratory.webp" alt="Stained glass Saint Joseph and the Oratory ornament" loading="lazy"><figcaption>Saint Joseph</figcaption></figure>
-  <figure data-start="/img/ornaments/ex-sg-blue-lg.webp"><img src="/img/ornaments/ex-sg-blue.webp" alt="Blue stained glass Nativity ornament" loading="lazy"><figcaption>Nativity, blue</figcaption></figure>
-  <figure data-start="/img/ornaments/ex-sg-gold-lg.webp"><img src="/img/ornaments/ex-sg-gold.webp" alt="Gold stained glass Nativity ornament" loading="lazy"><figcaption>Nativity, gold</figcaption></figure>
-  <h3>Classic</h3>
-  <figure data-start="/img/ornaments/ex-classic-mdc-lg.webp"><img src="/img/ornaments/ex-classic-mdc.webp" alt="Madonna dei Cristiani church ornament, real printed photo" loading="lazy"><figcaption>Madonna dei Cristiani</figcaption></figure>
+  <figure data-start="/img/ornaments/ex-sg-blue-lg.webp"><img src="/img/ornaments/ex-sg-blue-art.webp" alt="Blue stained glass Nativity ornament design" loading="lazy"><figcaption>Nativity, blue</figcaption></figure>
+  <figure data-start="/img/ornaments/ex-sg-gold-lg.webp"><img src="/img/ornaments/ex-sg-gold-art.webp" alt="Gold stained glass Nativity ornament design" loading="lazy"><figcaption>Nativity, gold</figcaption></figure>
   <p>Tap one to start from it: it becomes your background, then add your own text and touches.</p>
 </aside>
 
@@ -775,7 +771,7 @@ function renderPreview(){
   render(c.getContext('2d'), c.width, c.height, false);
   return c;
 }
-function canvasBlob(c){ return new Promise(res => c.toBlob(res, 'image/png')); }
+function canvasBlob(c){ return new Promise(res => c.toBlob(res, 'image/webp', 0.95)); }
 function renderSidePrint(which, w){
   if (which === side) return renderPrint(w);
   const cur = snapSide();
@@ -787,10 +783,10 @@ function renderSidePrint(which, w){
 async function uploadDesign(draft){
   if (side !== 'front') setSide('front');
   const fd = new FormData();
-  fd.append('print', await canvasBlob(renderPrint(draft ? 1600 : 3200)), 'print.png');
-  fd.append('preview', await canvasBlob(renderPreview()), 'preview.png');
+  fd.append('print', await canvasBlob(renderPrint(draft ? 1600 : 3200)), 'print.webp');
+  fd.append('preview', await canvasBlob(renderPreview()), 'preview.webp');
   if (backing === 'plastic' && backEnabled){
-    fd.append('print_back', await canvasBlob(renderSidePrint('back', draft ? 1600 : 3200)), 'back.png');
+    fd.append('print_back', await canvasBlob(renderSidePrint('back', draft ? 1600 : 3200)), 'back.webp');
   }
   fd.append('project', JSON.stringify(serialize()));
   if (draftId) fd.append('design_id', draftId);
@@ -803,10 +799,10 @@ async function uploadDesign(draft){
 // ---- server auto-save: as soon as a design has content, keep a draft on
 // the server under one code, so the shop can find it if the customer
 // loses it (see the privacy note on this page). ----
-let draftId = null, needsServerSave = false, serverSaving = false;
+let draftId = null, needsServerSave = false, serverSaving = false, cartSaving = false;
 function hasContent(){ const s = serialize(); return s.layers.length > 0 || !!s.bgPhoto || !!s.bgColor || !!s.tabColor || !!(s.back && (s.back.layers.length || s.back.bgPhoto || s.back.bgColor)); }
 async function draftSave(){
-  if (serverSaving || !hasContent()) return;
+  if (serverSaving || cartSaving || !hasContent()) return;
   serverSaving = true;
   try {
     const j = await uploadDesign(true);
@@ -836,8 +832,12 @@ $('addCart').onclick = async () => {
   if (!layers.length && !bgPhoto && !bgColor){ setStatus('Add something to the ornament first.'); return; }
   if (!window.adnCart){ setStatus('The cart is still loading, try again in a second.'); return; }
   const btn = $('addCart'); btn.disabled = true;
-  setStatus('<span class="spin"></span> Saving your design and adding it to the cart...');
+  cartSaving = true;
+  setStatus('<span class="spin"></span> Preparing your design at full size...');
+  const slowTimer = setTimeout(() => setStatus('<span class="spin"></span> Still saving, full-size designs can take a moment. Keep this tab open...'), 12000);
   try {
+    await new Promise(r => setTimeout(r, 40));
+    setStatus('<span class="spin"></span> Saving your design and adding it to the cart...');
     const j = await uploadDesign();
     const qty = parseInt($('qtySel').value, 10);
     window.adnCart.add({
@@ -854,6 +854,8 @@ $('addCart').onclick = async () => {
     setStatus('Added to your cart: ' + qty + ' custom ornament' + (qty > 1 ? 's' : '') + ', ' + (backing === 'acrylic' ? 'transparent acrylic' : 'plastic backing') + '. Open the cart to check out.');
     window.adnCart.open();
   } catch (err){ console.error(err); setStatus('Could not save the design just now. Check your connection and try again.'); }
+  clearTimeout(slowTimer);
+  cartSaving = false;
   btn.disabled = false;
 };
 
