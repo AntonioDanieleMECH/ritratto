@@ -1194,6 +1194,21 @@ def seed():
             "VALUES (?,?,?,?,?,?)",
             ('php_ornament_custom_mdc', 'ornament-custom',
              '/img/products/ornament-mdc-shoot.jpg', 0, 0, now_iso()))
+    # Approved professional shoots (Antonio, 2026-11-29): the gold ornament's
+    # snowy village shoot joins its gallery; the Saint Joseph shoot joins
+    # the custom ornament gallery like the Madonna dei Cristiani one.
+    if not conn.execute("SELECT id FROM product_photos WHERE id='php_ornament_nativity_gold_5'").fetchone():
+        conn.execute(
+            "INSERT INTO product_photos (id, product_id, photo, sort, is_scale, created) "
+            "VALUES (?,?,?,?,?,?)",
+            ('php_ornament_nativity_gold_5', 'ornament-nativity-gold',
+             '/img/products/ornament-nativity-gold-shoot.jpg', 5, 0, now_iso()))
+    if not conn.execute("SELECT id FROM product_photos WHERE id='php_ornament_custom_joseph'").fetchone():
+        conn.execute(
+            "INSERT INTO product_photos (id, product_id, photo, sort, is_scale, created) "
+            "VALUES (?,?,?,?,?,?)",
+            ('php_ornament_custom_joseph', 'ornament-custom',
+             '/img/products/ornament-joseph-shoot.jpg', 1, 0, now_iso()))
     # Antonio (2026-11-29): the Oratory shot is the gold ornament's main
     # photo; the rest of the gallery follows behind it.
     conn.execute("UPDATE products SET photo='/img/products/ornament-nativity-gold-4.jpg' "
