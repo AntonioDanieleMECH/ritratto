@@ -502,7 +502,8 @@ function drawShapePath(ctx, shape, s){
     }
     ctx.restore(); return;
   }
-  ctx.fill();
+  // Path only now: the caller decides fill/outline order (outline first,
+  // then fill over its inner half, so a thick outline never eats the fill).
 }
 function layerBounds(L){
   if (L.kind === 'photo') return { w: L.w, h: L.h };
@@ -585,10 +586,15 @@ function drawLayer(ctx, L){
       ctx.stroke();
     } else {
       const hasOl = !!L.outline && (L.outlineW || 0) > 0;
-      ctx.fillStyle = (L.fill === false) ? 'rgba(0,0,0,0)' : L.color;
-      ctx.strokeStyle = L.color;
+      ctx.strokeStyle = L.color; // snowflake draws itself with this
       drawShapePath(ctx, L.shape, L.size);
-      if (hasOl && L.shape !== 'snowflake'){ ctx.strokeStyle = L.outline; ctx.lineWidth = L.outlineW; ctx.lineJoin = 'round'; ctx.stroke(); }
+      if (L.shape !== 'snowflake'){
+        // Outline FIRST, fill on top: the fill covers the inner half of the
+        // stroke, so the outline rings the shape without ever swallowing
+        // the fill, however thick it is (same as text outlines).
+        if (hasOl){ ctx.strokeStyle = L.outline; ctx.lineWidth = L.outlineW; ctx.lineJoin = 'round'; ctx.stroke(); }
+        if (L.fill !== false){ ctx.fillStyle = L.color; ctx.fill(); }
+      }
     }
   }
   ctx.restore();
