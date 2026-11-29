@@ -141,7 +141,7 @@
 <body>
 <header class="header-inner">
   <h1>Custom Ornament <span class="proto">BETA</span></h1>
-  <p>ADN Creations - design your own 90 mm Christmas bauble ornament, on our real cut template.</p>
+  <p>ADN Creations - design your own Christmas bauble ornament (approximately 90 mm), on our real cut template.</p>
   <p style="margin-top:8px; font-size:12.5px;">Beta feature: a person checks every design before it is made. Short link: <strong>adncreations.ca/co</strong></p>
   <p style="margin-top:12px;"><a href="/shop.html" style="display:inline-block; background:#b98a1c; color:#fff; font-weight:700; font-size:14px; padding:10px 18px; border-radius:9px; text-decoration:none;">See all our products</a></p>
 </header>
@@ -210,7 +210,6 @@
       <button data-shape="snowflake">Snowflake</button>
       <button data-shape="cross">Cross</button>
       <button data-shape="circle">Circle</button>
-      <button data-shape="ring">Circle border</button>
     </div>
 
     <div style="margin-top:14px; font-size:13px; color:#555;">Background colour (inside the bauble):</div>
@@ -226,6 +225,17 @@
     </div>
     <button class="btn secondary" id="bgPhotoBtn">Use a photo as the background</button>
     <input type="file" id="bgFile" accept="image/*" style="display:none">
+    <div style="margin-top:14px; font-size:13px; color:#555;">Circle border (around the edge of the round part):</div>
+    <button class="btn secondary" id="borderToggle" style="width:auto; padding:9px 16px;">Add circle border</button>
+    <div id="borderCtl" style="display:none; margin-top:8px;">
+      <div style="display:flex; gap:8px; align-items:center;">
+        <input type="color" id="borderColor" value="#141210">
+        <span style="font-size:13px;">Thickness</span>
+        <input type="range" id="borderW" min="0.5" max="8" step="0.25" value="2" style="flex:1;">
+      </div>
+      <div class="pal" data-pal="borderColor" style="margin-top:6px;"></div>
+      <p style="font-size:12px; color:#777; margin:6px 0 0;">The border hugs the edge by itself and stays on top of your design. To put one item over it, select the item and tap "In front of border".</p>
+    </div>
     <div style="margin-top:14px; font-size:13px; color:#555;">Top tab colour (the part with the hole):</div>
     <div class="swatches" id="tabSwatches" style="margin-top:6px;">
       <button data-tab="" style="background:repeating-conic-gradient(#ddd 0% 25%, #fff 0% 50%) 0 0/10px 10px;" title="None (clear)"></button>
@@ -289,6 +299,7 @@
         <button id="lyrUp">Bring forward</button>
         <button id="lyrDown">Send back</button>
         <button id="lyrDup">Duplicate</button>
+        <button id="lyrAbove" style="display:none;">In front of border</button>
         <button id="lyrDel">Delete</button>
       </div>
       <button class="btn secondary" id="photoAdj" style="display:none;">Adjust photo inside its frame</button>
@@ -316,7 +327,7 @@
 
   <section class="card" id="stageWrap">
     <canvas id="stage" width="900" height="1089"></canvas>
-    <p class="hint">This is the real 90 mm bauble outline we cut, tab and hanging hole included. Artwork prints on the round part and on the tab; the hole itself is cut out. Drag an item to move it, drag the gold corner to resize, the top handle to rotate, and press Delete on your keyboard to remove the selected item. On a photo, use "Adjust photo inside its frame" to pan and zoom the picture itself.</p>
+    <p class="hint">This is the bauble outline we cut (approximately 90 mm), tab and hanging hole included. Artwork prints on the round part and on the tab; the hole itself is cut out. Drag an item to move it, drag the gold corner to resize, the top handle to rotate, and press Delete on your keyboard to remove the selected item. On a photo, use "Adjust photo inside its frame" to pan and zoom the picture itself.</p>
     <div id="floatPanel">
       <div id="fpGrip"><span id="fpGripDrag" title="Drag to move this panel">⠿ drag to move</span><button type="button" id="fpMin" title="Minimize">–</button></div>
       <div class="fp-row fp-textonly">
@@ -356,6 +367,7 @@
       </div>
       <div class="fp-row">
         <button type="button" id="fpDel">Delete</button>
+        <button type="button" id="fpAbove" style="display:none;">In front of border</button>
         <button type="button" id="fpDone">Done</button>
         <span class="fp-note">Double-click your words on the bauble to type.</span>
       </div>
@@ -398,6 +410,7 @@ const stage = $('stage'), sctx = stage.getContext('2d');
 const VIEW_SCALE = 10; // canvas px per mm (900 x 1089)
 
 let backing = 'acrylic';           // 'acrylic' | 'plastic'
+let border = null;                 // {color, w} | null: automatic circle border hugging the disc edge, always on top unless a layer has aboveBorder (Antonio, 2026-11-29)
 let bgColor = '';                  // '' = none
 let tabColor = '';                 // '' = none (the top tab with the hole)
 let bgPhoto = null;                // {img, src}
@@ -452,11 +465,6 @@ function addTextLayer(){
   selected = layers.length - 1; afterChange('Text added. Edit it in the panel on the left.');
 }
 function addShapeLayer(shape){
-  if (shape === 'ring'){
-    layers.push({ kind:'shape', shape:'ring', color:'#141210', size:86, outline:'', outlineW:2, x:0, y:0, rot:0 });
-    selected = layers.length - 1; afterChange('Circle border added. Set its colour and thickness in the panel.');
-    return;
-  }
   layers.push({ kind:'shape', shape, color:'#b98a1c', size:22, x:0, y:-14, rot:0 });
   selected = layers.length - 1; afterChange('Shape added.');
 }
@@ -614,7 +622,15 @@ function render(ctx, w, h, forPrint){
     ctx.fillStyle = tabColor; ctx.fillRect(0, 0, PIECE_W, PIECE_H);
     ctx.restore();
   }
-  for (const L of layers) drawLayer(ctx, L);
+  for (const L of layers) if (!L.aboveBorder) drawLayer(ctx, L);
+  if (border){
+    // Automatic edge border: hugs the rim of the round part, grows inward
+    // as it gets thicker, and sits on top of everything except layers
+    // flagged aboveBorder (Antonio, 2026-11-29).
+    ctx.beginPath(); ctx.arc(CX, CY, R - border.w / 2, 0, Math.PI * 2);
+    ctx.strokeStyle = border.color; ctx.lineWidth = border.w; ctx.stroke();
+  }
+  for (const L of layers) if (L.aboveBorder) drawLayer(ctx, L);
   ctx.restore();
   if (!forPrint){
     // tab + outline + hole, editor only
@@ -738,18 +754,19 @@ function adjustPhotoWanted(){ return adjustPhoto && selected >= 0 && layers[sele
 
 // ---- history / persistence ----
 function serializeLayer(L){
-  const o = { kind: L.kind, x: L.x, y: L.y, rot: L.rot || 0 };
+  const o = { kind: L.kind, x: L.x, y: L.y, rot: L.rot || 0, aboveBorder: !!L.aboveBorder };
   if (L.kind === 'photo'){ o.src = L.src; o.w = L.w; o.h = L.h; o.zoom = L.zoom || 1; o.ox = L.ox || 0; o.oy = L.oy || 0; }
   if (L.kind === 'text'){ o.text = L.text; o.font = L.font; o.size = L.size; o.color = L.color; o.curve = L.curve || 0; o.outline = L.outline || ''; o.outlineW = L.outlineW || 0; }
   if (L.kind === 'shape'){ o.shape = L.shape; o.color = L.color; o.size = L.size; o.fill = L.fill !== false; o.outline = L.outline || ''; o.outlineW = L.outlineW || 0; }
   if (L.kind === 'stroke'){ o.points = (L.points || []).map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]); o.color = L.color; o.width = L.width; }
   return o;
 }
-function snapSide(){ return { layers, bgColor, bgPhoto, tabColor }; }
+function snapSide(){ return { layers, bgColor, bgPhoto, tabColor, border }; }
 function applySide(d){
   layers = d.layers || []; bgColor = d.bgColor || ''; bgPhoto = d.bgPhoto || null; tabColor = d.tabColor || '';
+  border = d.border || null;
   selected = -1; adjustPhoto = false;
-  syncBgUI(); syncTabUI(); draw();
+  syncBgUI(); syncTabUI(); syncBorderUI(); draw();
 }
 function setSide(s){
   if (s === side) return;
@@ -765,15 +782,16 @@ function syncSideUI(){
 function serializeSide(d){
   return { bgColor: d.bgColor || '', tabColor: d.tabColor || '',
            bgPhoto: d.bgPhoto ? { src: d.bgPhoto.src } : null,
+           border: d.border ? { color: d.border.color, w: d.border.w } : null,
            layers: (d.layers || []).map(serializeLayer) };
 }
 function serialize(){
   const cur = snapSide();
-  const frontD = side === 'front' ? cur : (sideStash.front || { layers: [], bgColor: '', bgPhoto: null, tabColor: '' });
+  const frontD = side === 'front' ? cur : (sideStash.front || { layers: [], bgColor: '', bgPhoto: null, tabColor: '', border: null });
   const backD = side === 'back' ? cur : sideStash.back;
   const f = serializeSide(frontD);
   return { v: 2, backing, plasticColor, backEnabled,
-           bgColor: f.bgColor, tabColor: f.tabColor, bgPhoto: f.bgPhoto, layers: f.layers,
+           bgColor: f.bgColor, tabColor: f.tabColor, bgPhoto: f.bgPhoto, layers: f.layers, border: f.border,
            back: backD ? serializeSide(backD) : null };
 }
 async function hydrateSide(d){
@@ -781,11 +799,17 @@ async function hydrateSide(d){
   let bg = null;
   if (d.bgPhoto && d.bgPhoto.src){ const img = await loadImg(d.bgPhoto.src); if (img) bg = { img, src: d.bgPhoto.src }; }
   const ls = [];
+  let ringBorder = null;
   for (const o of (d.layers || [])){
+    // Older drafts saved the circle border as a giant 'ring' layer whose
+    // square hit-box swallowed every click on the disc. Convert it to the
+    // border setting so it can never be selected again.
+    if (o.kind === 'shape' && o.shape === 'ring'){ ringBorder = { color: o.outline || o.color || '#141210', w: o.outlineW || 2 }; continue; }
     if (o.kind === 'photo'){ const img = await loadImg(o.src); if (img) ls.push({ ...o, img }); }
     else ls.push({ ...o });
   }
-  return { layers: ls, bgColor: d.bgColor || '', bgPhoto: bg, tabColor: d.tabColor || '' };
+  return { layers: ls, bgColor: d.bgColor || '', bgPhoto: bg, tabColor: d.tabColor || '',
+           border: d.border ? { color: d.border.color || '#141210', w: d.border.w || 2 } : ringBorder };
 }
 async function deserialize(d){
   backing = d.backing === 'plastic' ? 'plastic' : 'acrylic';
@@ -819,7 +843,7 @@ $('file').addEventListener('change', () => {
 });
 $('addText').onclick = addTextLayer;
 document.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => addShapeLayer(b.dataset.shape));
-$('clearBtn').onclick = () => { layers = []; bgPhoto = null; bgColor = ''; tabColor = ''; selected = -1; syncBgUI(); syncTabUI(); afterChange('Cleared.'); };
+$('clearBtn').onclick = () => { layers = []; bgPhoto = null; bgColor = ''; tabColor = ''; border = null; selected = -1; syncBgUI(); syncTabUI(); syncBorderUI(); afterChange('Cleared.'); };
 $('drawBtn').onclick = () => {
   drawMode = !drawMode;
   $('drawBtn').style.borderColor = drawMode ? '#b98a1c' : '';
@@ -859,6 +883,22 @@ document.querySelectorAll('#bgSwatches [data-bg]').forEach(b => b.onclick = () =
 $('bgCustom').addEventListener('input', () => { bgColor = $('bgCustom').value; syncBgUI(); draw(); autosave(); });
 function syncTabUI(){
   document.querySelectorAll('#tabSwatches [data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tabColor));
+}
+function syncBorderUI(){
+  $('borderCtl').style.display = border ? 'block' : 'none';
+  $('borderToggle').textContent = border ? 'Remove circle border' : 'Add circle border';
+  if (border){ $('borderColor').value = border.color; $('borderW').value = border.w; }
+  syncAboveBtns();
+}
+function syncAboveBtns(){
+  const L = layers[selected];
+  const show = !!border && !!L;
+  $('lyrAbove').style.display = show ? '' : 'none';
+  $('fpAbove').style.display = show ? '' : 'none';
+  if (L){
+    const t = L.aboveBorder ? 'In front of border: ON' : 'In front of border';
+    $('lyrAbove').textContent = t; $('fpAbove').textContent = t;
+  }
 }
 document.querySelectorAll('#tabSwatches [data-tab]').forEach(b => b.onclick = () => { tabColor = b.dataset.tab; syncTabUI(); afterChange(); });
 $('tabCustom').addEventListener('input', () => { tabColor = $('tabCustom').value; syncTabUI(); draw(); autosave(); });
@@ -906,6 +946,7 @@ function refreshPanel(){
   $('lyrSize').value = Math.round(Math.max(b.w, b.h) / 90 * 100);
   $('lyrRot').value = L.rot || 0;
   $('photoAdj').textContent = adjustPhoto ? 'Adjusting photo: ON (drag moves the photo)' : 'Adjust photo inside its frame';
+  syncAboveBtns();
   syncFloat();
 }
 $('txtVal').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.text = $('txtVal').value; draw(); autosave(); } });
@@ -924,7 +965,7 @@ $('lyrSize').addEventListener('input', () => {
 $('lyrRot').addEventListener('input', () => { const L = layers[selected]; if (L){ L.rot = parseFloat($('lyrRot').value); draw(); autosave(); } });
 $('lyrUp').onclick = () => { if (selected >= 0 && selected < layers.length - 1){ const [L] = layers.splice(selected, 1); layers.push(L); selected = layers.length - 1; afterChange(); } };
 $('lyrDown').onclick = () => { if (selected > 0){ const [L] = layers.splice(selected, 1); layers.unshift(L); selected = 0; afterChange(); } };
-$('lyrDup').onclick = () => { if (selected >= 0){ const c = JSON.parse(JSON.stringify(serializeLayer(layers[selected]))); c.x += 4; c.y += 4; deserialize({ v:1, backing, bgColor, tabColor, bgPhoto: bgPhoto ? { src: bgPhoto.src } : null, layers: [...layers.map(serializeLayer), c] }).then(() => { selected = layers.length - 1; afterChange('Duplicated.'); }); } };
+$('lyrDup').onclick = () => { if (selected >= 0){ const c = JSON.parse(JSON.stringify(serializeLayer(layers[selected]))); c.x += 4; c.y += 4; deserialize({ v:1, backing, bgColor, tabColor, border: border ? { ...border } : null, bgPhoto: bgPhoto ? { src: bgPhoto.src } : null, layers: [...layers.map(serializeLayer), c] }).then(() => { selected = layers.length - 1; afterChange('Duplicated.'); }); } };
 $('lyrDel').onclick = () => { if (selected >= 0){ layers.splice(selected, 1); selected = -1; afterChange('Deleted.'); } };
 $('photoAdj').onclick = () => { adjustPhoto = !adjustPhoto; refreshPanel(); };
 stage.addEventListener('wheel', e => {
@@ -1023,6 +1064,12 @@ $('shapeOutline').addEventListener('input', () => { const L = layers[selected]; 
 $('fpShOutlineW').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'shape'){ L.outlineW = parseFloat($('fpShOutlineW').value); if (L.outlineW > 0 && !L.outline && L.shape !== 'ring') L.outline = $('fpShOutline').value; draw(); autosave(); } });
 $('shapeOutlineW').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'shape'){ L.outlineW = parseFloat($('shapeOutlineW').value); if (L.outlineW > 0 && !L.outline && L.shape !== 'ring') L.outline = $('shapeOutline').value; draw(); autosave(); } });
 $('fpMin').onclick = () => { const p = $('floatPanel'); p.classList.toggle('min'); $('fpMin').textContent = p.classList.contains('min') ? '+' : '–'; $('fpMin').title = p.classList.contains('min') ? 'Expand' : 'Minimize'; };
+$('borderToggle').onclick = () => { border = border ? null : { color: '#141210', w: 2 }; syncBorderUI(); afterChange(border ? 'Circle border added. It hugs the edge and stays on top.' : 'Circle border removed.'); };
+$('borderColor').addEventListener('input', () => { if (border){ border.color = $('borderColor').value; draw(); autosave(); } });
+$('borderW').addEventListener('input', () => { if (border){ border.w = parseFloat($('borderW').value); draw(); autosave(); } });
+const toggleAbove = () => { const L = layers[selected]; if (L){ L.aboveBorder = !L.aboveBorder; afterChange(L.aboveBorder ? 'Item now sits in front of the border.' : 'Item now sits behind the border.'); } };
+$('lyrAbove').onclick = toggleAbove;
+$('fpAbove').onclick = toggleAbove;
 
 // ---- print render + upload ----
 function renderPrint(w){
