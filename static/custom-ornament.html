@@ -415,6 +415,52 @@
   <p>Tap one to start from it: it becomes your background, then add your own text and touches.</p>
 </aside>
 
+<section class="showcase bottom" id="reviewsSection" style="padding-top:0;">
+  <h2>Reviews</h2>
+  <p id="reviewsAvg" style="color:#333;"></p>
+  <div id="reviewsList" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));"></div>
+  <p id="reviewsEmpty">No reviews yet for the custom ornament. If you made one, be the first to tell us how it came out.</p>
+  <p><a href="/reviews.html">See all our reviews</a></p>
+  <h3 style="margin:20px 0 8px; font-size:16px;">Leave a review</h3>
+  <form id="ornReviewForm" style="max-width:520px;">
+    <div class="field"><label for="orv-name">Your name</label><input type="text" id="orv-name" maxlength="80" required></div>
+    <div class="field"><label for="orv-rating">Rating</label>
+      <select id="orv-rating">
+        <option value="5">★★★★★</option><option value="4">★★★★☆</option><option value="3">★★★☆☆</option><option value="2">★★☆☆☆</option><option value="1">★☆☆☆☆</option>
+      </select></div>
+    <div class="field"><label for="orv-text">Your review</label><textarea id="orv-text" maxlength="2000" required></textarea></div>
+    <button class="btn" type="submit">Send review</button>
+    <div id="orv-msg" style="margin-top:10px; font-size:14px;"></div>
+  </form>
+</section>
+<script>
+(function(){
+  function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function stars(r){ var s = ''; for (var i = 0; i < 5; i++) s += i < r ? '★' : '☆'; return s; }
+  fetch('/api/reviews?product_id=ornament-custom&limit=20').then(function(r){ return r.json(); }).then(function(j){
+    var rows = j.reviews || [];
+    if (!rows.length) return;
+    document.getElementById('reviewsEmpty').style.display = 'none';
+    var avg = rows.reduce(function(a, r){ return a + r.rating; }, 0) / rows.length;
+    document.getElementById('reviewsAvg').innerHTML = '<span style="color:#b98a1c; font-size:17px;">' + stars(Math.round(avg)) + '</span> <b>' + avg.toFixed(1) + ' / 5</b> from ' + rows.length + (rows.length === 1 ? ' review' : ' reviews');
+    document.getElementById('reviewsList').innerHTML = rows.map(function(r){
+      return '<figure style="padding:12px;"><div style="color:#b98a1c;">' + stars(r.rating) + '</div><p style="color:#333; font-size:14px; margin:6px 0;">' + esc(r.text) + '</p><figcaption>— ' + esc(r.name) + '</figcaption></figure>';
+    }).join('');
+  }).catch(function(){});
+  document.getElementById('ornReviewForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var msg = document.getElementById('orv-msg');
+    var payload = { product_id: 'ornament-custom', name: document.getElementById('orv-name').value.trim(), rating: parseInt(document.getElementById('orv-rating').value, 10) || 5, text: document.getElementById('orv-text').value.trim(), lang: 'en' };
+    if (!payload.name || !payload.text){ msg.textContent = 'Please add your name and a few words.'; return; }
+    try {
+      var r = await fetch('/api/reviews', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      if (r.ok){ msg.innerHTML = '<span style="color:#2e7d32;">Thank you! Your review appears here once it is approved.</span>'; document.getElementById('orv-name').value = ''; document.getElementById('orv-text').value = ''; }
+      else msg.innerHTML = '<span style="color:#b3261e;">Something went wrong. Try again in a moment.</span>';
+    } catch (err){ msg.innerHTML = '<span style="color:#b3261e;">Something went wrong. Try again in a moment.</span>'; }
+  });
+})();
+</script>
+
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
