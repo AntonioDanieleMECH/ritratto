@@ -599,6 +599,10 @@ def db():
          "Recevoir mon code",
          "M'inscrire",
          "Sign up"),
+        ("banner_msg_2",
+         "10 % sur votre première commande avec le code WELCOME10",
+         "Fait à la main à Montréal, en petites séries",
+         "Handmade in Montreal, in small batches"),
     ]
     for _key, _old_fr, _new_fr, _new_en in _site_text_updates:
         try:
