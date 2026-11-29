@@ -32,6 +32,17 @@
   .examples img { width:100%; height:104px; object-fit:cover; display:block;
     background:repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 0 0/14px 14px; }
   .examples figcaption { padding:4px 6px; font-size:10.5px; line-height:1.2; font-weight:600; }
+  /* Real finished ornaments, shown (not tap-to-load) so visitors see what
+     this designer can make. Antonio, 2026-11-29. */
+  .showcase { max-width:1060px; margin:0 118px 0 auto; padding:4px 16px 54px; }
+  .showcase h2 { font-size:19px; margin:0 0 4px; }
+  .showcase p { font-size:13.5px; color:#555; margin:0 0 14px; }
+  .showcase .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .showcase figure { margin:0; background:#fff; border:1px solid #e6dfd2; border-radius:10px; overflow:hidden; }
+  .showcase img { width:100%; height:190px; object-fit:cover; display:block; }
+  .showcase figcaption { padding:6px 8px; font-size:12px; font-weight:600; }
+  @media (max-width:480px){ .showcase { margin-right:106px; } .showcase img { height:150px; } }
+  @media (min-width:821px){ .showcase { margin-right:184px; } }
   main { margin-right:118px; }
   @media (max-width:480px){
     .examples { top:118px; width:96px; padding:6px; }
@@ -239,6 +250,19 @@
     <p class="hint">This is the real 90 mm bauble outline we cut, tab and hanging hole included. Artwork prints on the round part and on the tab; the hole itself is cut out. Drag an item to move it, drag the gold corner to resize, the top handle to rotate, and press Delete on your keyboard to remove the selected item. On a photo, use "Adjust photo inside its frame" to pan and zoom the picture itself.</p>
   </section>
 </main>
+
+<section class="showcase">
+  <h2>Real ornaments, made from designs like yours</h2>
+  <p>Every one of these started on this page. Pick a backing, add your photo or one of our designs, and we make it for you.</p>
+  <div class="grid">
+    <figure><img src="/img/ornaments/ex-sg-blue.webp" alt="Blue stained glass Nativity ornament, real printed piece" loading="lazy"><figcaption>Nativity, blue stained glass</figcaption></figure>
+    <figure><img src="/img/ornaments/ex-sg-gold.webp" alt="Gold stained glass Nativity ornament, real printed piece" loading="lazy"><figcaption>Nativity, gold stained glass</figcaption></figure>
+    <figure><img src="/img/products/ornament-nativity-blue.jpg" alt="Blue stained glass Nativity ornament hanging at home" loading="lazy"><figcaption>The blue Nativity, at home</figcaption></figure>
+    <figure><img src="/img/products/ornament-nativity-gold-shoot.jpg" alt="Gold stained glass Nativity ornament in a snowy village" loading="lazy"><figcaption>The gold Nativity, winter</figcaption></figure>
+    <figure><img src="/img/ornaments/ex-sg-oratory.webp" alt="Saint Joseph stained glass ornament photographed at Saint Joseph's Oratory" loading="lazy"><figcaption>Saint Joseph, at the Oratory</figcaption></figure>
+    <figure><img src="/img/ornaments/ex-classic-mdc.webp" alt="Madonna dei Cristiani church ornament, real printed piece" loading="lazy"><figcaption>Madonna dei Cristiani</figcaption></figure>
+  </div>
+</section>
 
 <script>
 "use strict";

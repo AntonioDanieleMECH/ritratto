@@ -1203,6 +1203,12 @@ def seed():
             "VALUES (?,?,?,?,?,?)",
             ('php_ornament_nativity_gold_5', 'ornament-nativity-gold',
              '/img/products/ornament-nativity-gold-shoot.jpg', 5, 0, now_iso()))
+    if not conn.execute("SELECT id FROM product_photos WHERE id='php_ornament_custom_goldshoot'").fetchone():
+        conn.execute(
+            "INSERT INTO product_photos (id, product_id, photo, sort, is_scale, created) "
+            "VALUES (?,?,?,?,?,?)",
+            ('php_ornament_custom_goldshoot', 'ornament-custom',
+             '/img/products/ornament-nativity-gold-shoot.jpg', 2, 0, now_iso()))
     if not conn.execute("SELECT id FROM product_photos WHERE id='php_ornament_custom_joseph'").fetchone():
         conn.execute(
             "INSERT INTO product_photos (id, product_id, photo, sort, is_scale, created) "
