@@ -87,6 +87,15 @@
     #stageWrap { position:sticky; top:84px; align-self:start; }
     #stage { max-height:calc(100vh - 240px); }
   }
+  /* Mobile layout (Antonio, 2026-11-29): the bauble comes FIRST and stays
+     pinned at the top while the controls scroll under it, so the design is
+     never hidden below the panel. */
+  @media (max-width:820px){
+    main { display:flex; flex-direction:column; }
+    #stageWrap { order:-1; position:sticky; top:8px; z-index:25; }
+    #stage { max-height:44vh; }
+  }
+  .showcase.bottom { padding:12px 16px 54px; }
   .hint { font-size:12.5px; color:#777; line-height:1.5; margin-top:12px; text-align:left; }
   .swatches { display:flex; gap:7px; flex-wrap:wrap; }
   .swatches button { width:30px; height:30px; border-radius:50%; border:2px solid #d8cfba; cursor:pointer; padding:0; }
@@ -269,6 +278,19 @@
     <p class="hint">This is the real 90 mm bauble outline we cut, tab and hanging hole included. Artwork prints on the round part and on the tab; the hole itself is cut out. Drag an item to move it, drag the gold corner to resize, the top handle to rotate, and press Delete on your keyboard to remove the selected item. On a photo, use "Adjust photo inside its frame" to pan and zoom the picture itself.</p>
   </section>
 </main>
+
+<section class="showcase bottom">
+  <h2>Real ornaments, made from designs like yours</h2>
+  <p>Every one of these started on this page. Pick a backing, add your photo or one of our designs, and we make it for you.</p>
+  <div class="grid">
+    <figure><img src="/img/ornaments/ex-sg-blue.webp" alt="Blue stained glass Nativity ornament, real printed piece" loading="lazy"><figcaption>Nativity, blue stained glass</figcaption></figure>
+    <figure><img src="/img/ornaments/ex-sg-gold.webp" alt="Gold stained glass Nativity ornament, real printed piece" loading="lazy"><figcaption>Nativity, gold stained glass</figcaption></figure>
+    <figure><img src="/img/products/ornament-nativity-blue.jpg" alt="Blue stained glass Nativity ornament hanging at home" loading="lazy"><figcaption>The blue Nativity, at home</figcaption></figure>
+    <figure><img src="/img/products/ornament-nativity-gold-shoot.jpg" alt="Gold stained glass Nativity ornament in a snowy village" loading="lazy"><figcaption>The gold Nativity, winter</figcaption></figure>
+    <figure><img src="/img/ornaments/ex-sg-oratory.webp" alt="Saint Joseph stained glass ornament photographed at Saint Joseph's Oratory" loading="lazy"><figcaption>Saint Joseph, at the Oratory</figcaption></figure>
+    <figure><img src="/img/ornaments/ex-classic-mdc.webp" alt="Madonna dei Cristiani church ornament, real printed piece" loading="lazy"><figcaption>Madonna dei Cristiani</figcaption></figure>
+  </div>
+</section>
 
 <script>
 "use strict";
@@ -472,7 +494,15 @@ function render(ctx, w, h, forPrint){
     const cover = Math.max((R*2) / iw, (R*2) / ih);
     ctx.drawImage(bgPhoto.img, CX - iw*cover/2, CY - ih*cover/2, iw*cover, ih*cover);
   }
-  if (tabColor){ ctx.fillStyle = tabColor; ctx.fillRect(0, 0, PIECE_W, 24.5); }
+  if (tabColor){
+    // Tab colour covers ONLY the tab: clip out the disc circle so the
+    // colour never spills onto the design (Antonio, 2026-11-29).
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, PIECE_W, PIECE_H); ctx.arc(CX, CY, R, 0, Math.PI * 2);
+    ctx.clip('evenodd');
+    ctx.fillStyle = tabColor; ctx.fillRect(0, 0, PIECE_W, PIECE_H);
+    ctx.restore();
+  }
   for (const L of layers) drawLayer(ctx, L);
   ctx.restore();
   if (!forPrint){
