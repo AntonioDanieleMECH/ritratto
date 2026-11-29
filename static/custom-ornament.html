@@ -883,7 +883,12 @@ stage.addEventListener('pointerdown', e => {
     if (hd){ drag = { mode: hd, start: p, L: layers[selected], orig: JSON.stringify(serializeLayer(layers[selected])) }; stage.setPointerCapture(e.pointerId); return; }
   }
   const i = hitLayer(p);
-  selected = i; adjustPhoto = false;
+  // Only leave adjust-photo mode when the tap selects a DIFFERENT layer.
+  // This used to reset unconditionally, which killed adjust mode on the
+  // very first drag: the button said ON but the drag always moved the
+  // whole frame (Antonio: "this part no work", 2026-11-29).
+  if (i !== selected) adjustPhoto = false;
+  selected = i;
   if (i >= 0){
     drag = { mode: (adjustPhotoWanted() ? 'pan' : 'move'), start: p, L: layers[i], sx: layers[i].x, sy: layers[i].y, sox: layers[i].ox || 0, soy: layers[i].oy || 0 };
     stage.setPointerCapture(e.pointerId);
