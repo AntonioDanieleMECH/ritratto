@@ -165,6 +165,12 @@
       <strong>Vie privée :</strong> pendant que vous créez, votre brouillon, y compris les photos que vous ajoutez, est enregistré automatiquement sur notre serveur. Nous le conservons pour rouvrir votre design, fabriquer votre ornement et le retrouver si vous le perdez. Les brouillons sont gardés 12 mois; un design commandé est gardé avec sa commande. Pour voir ou faire supprimer votre design, écrivez-nous par la boîte de messages sur notre <a href="/contact.html">page Contact</a>.<br>
       <strong>Privacy:</strong> while you design, your draft, including any photos you add, is automatically saved on our server. We keep it to reopen your design, to make your ornament, and to find it again if you lose it. Drafts are kept for 12 months; an ordered design is kept with its order. To see or delete your design, send us a note through the message box on our <a href="/contact.html">Contact page</a>.
     </div>
+    <div class="step">My designs</div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <button id="newDesignBtn" type="button">+ New design</button>
+      <div id="designThumbs" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+    </div>
+    <p style="font-size:12px; color:#777; margin:6px 0 0;">Your last 5 designs stay here. Start a new one whenever you like, then tap any thumbnail to go back to an earlier design. Nothing gets deleted.</p>
     <div class="step">1. Backing</div>
     <div class="seg">
       <button id="bkAcrylic" class="active">Transparent acrylic<small>Clear 1/8 in acrylic, your art floats - $15.00</small></button>
@@ -327,6 +333,8 @@
         <option value="1" selected>1</option><option value="2">2</option><option value="3">3</option>
         <option value="4">4</option><option value="5">5</option><option value="6">6</option>
         <option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
+        <option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option>
+        <option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option>
       </select></div>
     <div id="priceLine" style="font-size:14px; margin-top:6px;">$15.00 each, <b>total $15.00 CAD</b> for 1</div>
     <button class="btn" id="addCart" style="background:#A67C2E; font-size:16px;">Add to cart</button>
@@ -439,7 +447,13 @@ let history = [];
 let adjustPhoto = false;
 
 const PRICES = { acrylic: 1500, plastic: 1000 };
-function unitCents(){ return PRICES[backing] + (backing === 'plastic' && backEnabled ? BACK_CENTS : 0); }
+function unitCents(){
+  // Same-design staircase, matching the server: 4-9 units -10%, 10-19 -20%.
+  const q = parseInt($('qtySel').value, 10) || 1;
+  let base = PRICES[backing];
+  if (q >= 10) base = Math.round(base * 0.8); else if (q >= 4) base = Math.round(base * 0.9);
+  return base + (backing === 'plastic' && backEnabled ? BACK_CENTS : 0);
+}
 function setStatus(t){ $('status').innerHTML = t; }
 
 // ---- image loading / storage prep ----
@@ -972,7 +986,8 @@ $('bkAcrylic').onclick = () => { backing = 'acrylic'; syncBackingUI(); afterChan
 $('bkPlastic').onclick = () => { backing = 'plastic'; syncBackingUI(); afterChange(); };
 function refreshPrice(){
   const q = parseInt($('qtySel').value, 10), u = unitCents();
-  $('priceLine').innerHTML = '$' + (u/100).toFixed(2) + ' each, <b>total $' + (q*u/100).toFixed(2) + ' CAD</b> for ' + q;
+  $('priceLine').innerHTML = '$' + (u/100).toFixed(2) + ' each, <b>total $' + (q*u/100).toFixed(2) + ' CAD</b> for ' + q +
+    (q >= 4 ? ' <span style="color:#8a6d1a;">(bulk price applied)</span>' : '');
 }
 $('qtySel').addEventListener('change', refreshPrice);
 
@@ -1156,8 +1171,64 @@ async function uploadDesign(draft){
   const j = await r.json();
   if (!r.ok || !j.design_id) throw new Error(j.error || 'upload failed');
   draftId = j.design_id;
+  noteDesign(draftId);
   return j;
 }
+// ---- my designs: keep the customer's last 5 designs (their server draft
+// codes, in this browser) so they can start a new design and jump back to
+// an earlier one instead of deleting (Antonio, 2026-11-29). ----
+let designList = [];
+try { designList = JSON.parse(localStorage.getItem('adn_ornament_designs') || '[]'); if (!Array.isArray(designList)) designList = []; } catch (e){ designList = []; }
+function noteDesign(code){
+  if (!code) return;
+  designList = [code, ...designList.filter(c => c !== code)].slice(0, 5);
+  try { localStorage.setItem('adn_ornament_designs', JSON.stringify(designList)); } catch (e){}
+  renderDesignBar();
+}
+function renderDesignBar(){
+  const bar = $('designThumbs'); if (!bar) return;
+  bar.innerHTML = '';
+  designList.forEach(code => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.title = 'Open design ' + code;
+    b.style.cssText = 'padding:2px; border-radius:10px; background:#fff; cursor:pointer; line-height:0; border:2px solid ' + (code === draftId ? '#b98a1c' : '#ddd');
+    const img = document.createElement('img');
+    img.src = '/ornament_designs/orn_' + code + '_prev.png'; img.alt = 'Design ' + code;
+    img.style.cssText = 'width:52px; height:52px; object-fit:contain; border-radius:8px;';
+    b.appendChild(img);
+    b.onclick = () => switchDesign(code);
+    bar.appendChild(b);
+  });
+}
+async function switchDesign(code){
+  if (code === draftId){ setStatus('That design is already open.'); return; }
+  setStatus('<span class="spin"></span> Loading that design...');
+  try {
+    const r = await fetch('/api/ornament-project/' + encodeURIComponent(code));
+    if (!r.ok) throw new Error('not found');
+    await deserialize(await r.json());
+    draftId = code; needsServerSave = false;
+    history = []; redoStack = []; pushHistory();
+    noteDesign(code);
+    setStatus('Design ' + code + ' loaded.');
+  } catch (e){ setStatus('Could not load that design. It may have been removed.'); }
+}
+$('newDesignBtn').onclick = async () => {
+  if (hasContent()){
+    if (!draftId){
+      // Not on the server yet: save it first so it is not lost.
+      setStatus('<span class="spin"></span> Saving this design first...');
+      try { await uploadDesign(true); } catch (e){ setStatus('Could not save this design. Check your connection, then try New design again.'); return; }
+    }
+    noteDesign(draftId);
+  }
+  draftId = null; needsServerSave = false;
+  await deserialize({ v: 1, backing: 'acrylic', bgColor: '', tabColor: '', border: null, tabClear: false, bgPhoto: null, layers: [] });
+  backEnabled = false; $('backToggle').checked = false;
+  history = []; redoStack = []; pushHistory();
+  syncBackingUI(); renderDesignBar(); autosave();
+  setStatus('Fresh blank ornament. Your other designs are up top under My designs.');
+};
 // ---- server auto-save: as soon as a design has content, keep a draft on
 // the server under one code, so the shop can find it if the customer
 // loses it (see the privacy note on this page). ----
@@ -1229,7 +1300,7 @@ $('addCart').onclick = async () => {
   if (p){
     try {
       const r = await fetch('/api/ornament-project/' + encodeURIComponent(p));
-      if (r.ok){ await deserialize(await r.json()); pushHistory(); setStatus('Design ' + p + ' loaded.'); draw(); return; }
+      if (r.ok){ await deserialize(await r.json()); pushHistory(); noteDesign(p); setStatus('Design ' + p + ' loaded.'); draw(); return; }
     } catch (e){}
     setStatus('That design code was not found. Starting blank.');
   } else {
@@ -1238,7 +1309,7 @@ $('addCart').onclick = async () => {
       if (saved){ await deserialize(JSON.parse(saved)); pushHistory(); }
     } catch (e){}
   }
-  syncBgUI(); syncTabUI(); syncBackingUI(); draw();
+  syncBgUI(); syncTabUI(); syncBackingUI(); renderDesignBar(); draw();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => draw());
 })();
 </script>
