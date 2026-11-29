@@ -1147,9 +1147,7 @@ def seed():
          'A 90 mm clear acrylic Christmas ornament printed with a stained glass Nativity: the angel above the manger, Mary and Joseph kneeling at either side. The colours glow when the tree lights shine through it. White ribbon included. Made in Montreal.',
          "Un ornement de Noël en acrylique transparent de 90 mm imprimé d'une Nativité en vitrail : l'ange au-dessus de la crèche, Marie et Joseph agenouillés de chaque côté. Les couleurs s'illuminent quand les lumières du sapin passent au travers. Ruban blanc inclus. Fait à Montréal.",
          ['/img/products/ornament-nativity-blue.jpg',
-          '/img/products/ornament-nativity-blue-2.jpg',
-          '/img/products/ornament-nativity-blue-3.jpg',
-          '/img/products/ornament-nativity-blue-4.jpg']),
+          '/img/products/ornament-nativity-blue-3.jpg']),
         ('ornament-nativity-gold', 'Nativity Ornament, Gold Stained Glass',
          'Ornement de la Nativité, vitrail doré', 64,
          'A 90 mm clear acrylic Christmas ornament printed with a stained glass Nativity under the star of Bethlehem: Joseph with his lantern, Mary in prayer, the Child in the manger. The colours glow when the tree lights shine through it. White ribbon included. Made in Montreal.',
@@ -1173,6 +1171,11 @@ def seed():
                     "VALUES (?,?,?,?,?,?)",
                     ("php_" + _oid.replace("-", "_") + "_" + str(_i), _oid, _ph,
                      _i, 0, now_iso()))
+    # Antonio (2026-11-29): the balcony glow shot and the event-table shot
+    # come out of the blue ornament gallery; only the two clean photos stay.
+    conn.execute("DELETE FROM product_photos WHERE product_id='ornament-nativity-blue' "
+                 "AND photo IN ('/img/products/ornament-nativity-blue-2.jpg',"
+                 "'/img/products/ornament-nativity-blue-4.jpg')")
     # Custom ornament product photo: Antonio's real photo of the printed
     # blue ornament replaces the generated placeholder (2026-11-29).
     conn.execute("UPDATE products SET photo='/img/products/ornament-nativity-blue.jpg' "
