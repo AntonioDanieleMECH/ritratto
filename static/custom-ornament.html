@@ -316,6 +316,14 @@
       </div>
       <button class="btn secondary" id="photoAdj" style="display:none;">Adjust photo inside its frame</button>
       <p style="font-size:12px; color:#777; margin:6px 0 0;" id="photoAdjHint"></p>
+      <div id="photoShapeRow" style="display:none; font-size:13px; margin-top:8px;">Frame shape
+        <select id="pShape">
+          <option value="rect">Rectangle</option>
+          <option value="circle">Circle</option>
+          <option value="heart">Heart</option>
+          <option value="star">Star</option>
+        </select>
+      </div>
     </div>
 
     <div id="status">Add a photo, text or a shape to start. Drag items to move them.</div>
@@ -392,6 +400,14 @@
         <button type="button" id="fpDone">Done</button>
         <span class="fp-note">Double-click your words on the bauble to type.</span>
       </div>
+      <div class="fp-row fp-photorow" style="display:none;">
+        <label style="font-size:13px;">Frame <select id="fpShape">
+          <option value="rect">Rectangle</option>
+          <option value="circle">Circle</option>
+          <option value="heart">Heart</option>
+          <option value="star">Star</option>
+        </select></label>
+      </div>
       <div class="fp-row" id="fpWarn" style="display:none; color:#b3261e; font-size:12.5px; font-weight:600;"></div>
     </div>
   </section>
@@ -412,6 +428,9 @@
 
 <aside class="examples">
   <h2>Our ornaments</h2>
+  <h3>Start from a design</h3>
+  <div id="tplRail"></div>
+  <p>These open as a project: every part can be moved and edited. Tap the photo spot, then Add a photo, to drop yours in.</p>
   <h3>Stained glass</h3>
   <figure data-start="/img/ornaments/ex-sg-blue-lg.webp"><img src="/img/ornaments/ex-sg-blue-art.webp" alt="Blue stained glass Nativity ornament design" loading="lazy"><figcaption>Nativity, blue</figcaption></figure>
   <figure data-start="/img/ornaments/ex-sg-gold-lg.webp"><img src="/img/ornaments/ex-sg-gold-art.webp" alt="Gold stained glass Nativity ornament design" loading="lazy"><figcaption>Nativity, gold</figcaption></figure>
@@ -657,13 +676,23 @@ function layerBounds(L){
   }
   return { w: L.size, h: L.size };
 }
+function photoClipPath(ctx, L){
+  // A photo's frame can be a rectangle, or cropped into a shape (circle,
+  // heart, star) so it can sit as a smaller sub-shape inside a design
+  // (Antonio, 2026-11-29).
+  const sh = L.shape || 'rect';
+  ctx.beginPath();
+  if (sh === 'circle'){ ctx.arc(0, 0, Math.min(L.w, L.h) / 2, 0, Math.PI * 2); }
+  else if (sh === 'heart' || sh === 'star'){ drawShapePath(ctx, sh, Math.min(L.w, L.h)); }
+  else ctx.rect(-L.w / 2, -L.h / 2, L.w, L.h);
+}
 function drawLayer(ctx, L){
   ctx.save();
   ctx.translate(CX + L.x, CY + L.y);
   ctx.rotate((L.rot || 0) * Math.PI / 180);
   if (L.kind === 'photo'){
     ctx.save();
-    ctx.beginPath(); ctx.rect(-L.w/2, -L.h/2, L.w, L.h); ctx.clip();
+    photoClipPath(ctx, L); ctx.clip();
     const iw = L.img.naturalWidth, ih = L.img.naturalHeight;
     const cover = Math.max(L.w / iw, L.h / ih) * (L.zoom || 1);
     const dw = iw * cover, dh = ih * cover;
@@ -898,7 +927,7 @@ function adjustPhotoWanted(){ return adjustPhoto && selected >= 0 && layers[sele
 // ---- history / persistence ----
 function serializeLayer(L){
   const o = { kind: L.kind, x: L.x, y: L.y, rot: L.rot || 0, aboveBorder: !!L.aboveBorder };
-  if (L.kind === 'photo'){ o.src = L.src; o.w = L.w; o.h = L.h; o.zoom = L.zoom || 1; o.ox = L.ox || 0; o.oy = L.oy || 0; }
+  if (L.kind === 'photo'){ o.src = L.src; o.w = L.w; o.h = L.h; o.zoom = L.zoom || 1; o.ox = L.ox || 0; o.oy = L.oy || 0; o.shape = L.shape || 'rect'; }
   if (L.kind === 'text'){ o.text = L.text; o.font = L.font; o.size = L.size; o.color = L.color; o.curve = L.curve || 0; o.outline = L.outline || ''; o.outlineW = L.outlineW || 0; }
   if (L.kind === 'shape'){ o.shape = L.shape; o.color = L.color; o.size = L.size; o.fill = L.fill !== false; o.outline = L.outline || ''; o.outlineW = L.outlineW || 0; }
   if (L.kind === 'stroke'){ o.points = (L.points || []).map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]); o.color = L.color; o.width = L.width; }
@@ -984,7 +1013,15 @@ function autosave(){
 $('addPhoto').onclick = () => $('file').click();
 $('file').addEventListener('change', () => {
   const f = $('file').files[0]; if (!f) return;
-  fileToDataURL(f, (img, url) => addImageLayer(img, url));
+  fileToDataURL(f, (img, url) => {
+    const L = layers[selected];
+    if (L && L.kind === 'photo'){
+      // A photo is selected (e.g. a template's photo spot): fill its frame
+      // with the new picture instead of adding another layer.
+      L.img = img; L.src = url; L.zoom = 1; L.ox = 0; L.oy = 0;
+      afterChange('Photo placed in the frame. Drag to move it, or use Adjust photo to pan and zoom inside the frame.');
+    } else addImageLayer(img, url);
+  });
   $('file').value = '';
 });
 $('addText').onclick = addTextLayer;
@@ -1034,6 +1071,96 @@ document.querySelectorAll('.examples figure').forEach(f => f.addEventListener('c
   const img = await loadImg(f.dataset.start);
   if (img){ bgPhoto = { img, src: f.dataset.start }; afterChange('That design is now your background. Add a name, a date, or your own touches on top.'); }
 }));
+// ---- starter templates: these open as real PROJECTS, every layer movable
+// and editable, with a photo spot the customer fills with their own picture
+// (Antonio, 2026-11-29). Thumbnails are rendered with the site's own
+// renderer so what the rail shows is exactly what opens. ----
+let _phURL = null;
+function placeholderURL(){
+  if (_phURL) return _phURL;
+  const c = document.createElement('canvas'); c.width = 600; c.height = 600;
+  const x = c.getContext('2d');
+  x.fillStyle = '#f3ede0'; x.fillRect(0, 0, 600, 600);
+  x.strokeStyle = '#b98a1c'; x.lineWidth = 7; x.setLineDash([20, 13]);
+  x.beginPath(); x.arc(300, 268, 148, 0, Math.PI * 2); x.stroke();
+  x.setLineDash([]); x.fillStyle = '#8a6d1a'; x.textAlign = 'center';
+  x.font = "700 46px 'Baloo 2', sans-serif";
+  x.fillText('YOUR', 300, 260); x.fillText('PHOTO', 300, 314);
+  x.font = "600 29px 'Baloo 2', sans-serif"; x.fillStyle = '#777';
+  x.fillText('Tap this photo, then', 300, 486); x.fillText('Add a photo to replace it', 300, 522);
+  return (_phURL = c.toDataURL('image/png'));
+}
+const BALOO = "'Baloo 2', sans-serif", SCRIPT = "'Pacifico', cursive", ELEGANT = "'Cinzel', Georgia, serif";
+function TEMPLATES(){
+  const ph = placeholderURL();
+  const photo = (x, y, w, h, shape) => ({ kind: 'photo', x, y, rot: 0, aboveBorder: false, src: ph, w, h, zoom: 1, ox: 0, oy: 0, shape });
+  const text = (t, x, y, size, color, font, curve) => ({ kind: 'text', x, y, rot: 0, aboveBorder: false, text: t, font, size, color, curve: curve || 0, outline: '', outlineW: 0 });
+  const shape = (s, x, y, size, color) => ({ kind: 'shape', x, y, rot: 0, aboveBorder: false, shape: s, color, size, fill: true, outline: '', outlineW: 0 });
+  const base = layers => ({ v: 2, backing: 'acrylic', plasticColor: 'white', backEnabled: false, bgColor: '', tabColor: '', border: { color: '#b98a1c', w: 1.6 }, tabClear: false, bgPhoto: null, layers });
+  return [
+    { name: "Baby's First Christmas", proj: () => { const p = base([
+        text("Baby's First Christmas", 0, -33, 10, '#b98a1c', BALOO, 55),
+        photo(0, -4, 42, 42, 'circle'),
+        shape('heart', -29, 17, 9, '#e58bb1'), shape('heart', 29, 17, 9, '#e58bb1'),
+        text('2026', 0, 31, 9.5, '#b98a1c', BALOO, 0),
+      ]); p.bgColor = '#fdf3e3'; return p; } },
+    { name: 'Angel Nativity', proj: () => base([
+        { kind: 'photo', x: 0, y: -5, rot: 0, aboveBorder: false, src: '/img/ornaments/ex-sg-blue-lg.webp', w: 57, h: 57, zoom: 1, ox: 0, oy: 0, shape: 'circle' },
+        text('Merry Christmas', 0, 32, 9.5, '#1d3f8a', SCRIPT, 0),
+      ]) },
+    { name: 'Family photo, Buon Natale', proj: () => base([
+        text('BUON NATALE', 0, -35, 11, '#b98a1c', BALOO, 60),
+        photo(0, -3, 58, 44, 'rect'),
+        shape('star', -33, -19, 8, '#b98a1c'), shape('star', 33, -19, 8, '#b98a1c'),
+        text('2026', 0, 33, 9.5, '#b98a1c', BALOO, 0),
+      ]) },
+    { name: 'Our First Christmas', proj: () => { const p = base([
+        text('Our First Christmas', 0, -33, 9.5, '#ffffff', BALOO, 55),
+        shape('snowflake', -28, -22, 11, '#ffffff'), shape('snowflake', 27, -26, 9, '#ffffff'),
+        photo(0, 0, 37, 37, 'circle'),
+        shape('snowflake', -31, 21, 9, '#ffffff'), shape('snowflake', 30, 25, 11, '#ffffff'),
+        text('2026', 0, 34, 8.5, '#ffffff', BALOO, 0),
+      ]); p.bgColor = '#1d3f8a'; p.border = { color: '#ffffff', w: 1.4 }; return p; } },
+  ];
+}
+async function tplThumb(proj){
+  const h = await hydrateSide(JSON.parse(JSON.stringify(proj)));
+  const keep = { layers, bgColor, bgPhoto, tabColor, border, tabClear, backing };
+  layers = h.layers; bgColor = h.bgColor; bgPhoto = h.bgPhoto; tabColor = h.tabColor; border = h.border; tabClear = h.tabClear; backing = 'acrylic';
+  const c = renderPreview();
+  layers = keep.layers; bgColor = keep.bgColor; bgPhoto = keep.bgPhoto; tabColor = keep.tabColor; border = keep.border; tabClear = keep.tabClear; backing = keep.backing;
+  const t = document.createElement('canvas'); t.width = 220; t.height = Math.round(220 * PIECE_H / PIECE_W);
+  t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+  return t.toDataURL('image/webp', 0.85);
+}
+async function loadTemplate(t){
+  if (hasContent() && !confirm('Start from this design? Your current design stays saved under My designs below.')) return;
+  if (hasContent() && !draftId){
+    setStatus('<span class="spin"></span> Saving your current design first...');
+    try { await uploadDesign(true); } catch (e){ setStatus('Could not save your current design. Check your connection and try again.'); return; }
+  }
+  if (draftId) noteDesign(draftId);
+  draftId = null; needsServerSave = false;
+  history = []; redoStack = [];
+  await deserialize(t.proj());
+  history = []; pushHistory();
+  renderDesignBar(); autosave();
+  setStatus('Template loaded. Every part can be moved and edited. Tap the photo spot, then Add a photo, to put yours in.');
+}
+async function buildTemplateRail(){
+  const rail = $('tplRail'); if (!rail) return;
+  try { await document.fonts.ready; } catch (e){}
+  for (const t of TEMPLATES()){
+    const fig = document.createElement('figure');
+    const img = document.createElement('img'); img.alt = t.name + ' ornament template'; img.loading = 'lazy';
+    const cap = document.createElement('figcaption'); cap.textContent = t.name;
+    fig.appendChild(img); fig.appendChild(cap);
+    fig.onclick = () => loadTemplate(t);
+    rail.appendChild(fig);
+    try { img.src = await tplThumb(t.proj()); } catch (e){}
+  }
+}
+buildTemplateRail();
 $('bgPhotoBtn').onclick = () => $('bgFile').click();
 $('bgFile').addEventListener('change', () => {
   const f = $('bgFile').files[0]; if (!f) return;
@@ -1102,6 +1229,8 @@ function refreshPanel(){
   $('textCtl').style.display = L.kind === 'text' ? 'block' : 'none';
   $('shapeCtl').style.display = (L.kind === 'shape' || L.kind === 'stroke') ? 'flex' : 'none';
   $('photoAdj').style.display = L.kind === 'photo' ? 'block' : 'none';
+  $('photoShapeRow').style.display = L.kind === 'photo' ? 'block' : 'none';
+  if (L.kind === 'photo') $('pShape').value = L.shape || 'rect';
   $('photoAdjHint').textContent = L.kind === 'photo' ? 'Tip: the frame crops the photo. Adjust mode lets you drag the photo inside the frame; use Size for the frame, and the slider below the stage hint for zoom with the mouse wheel over the ornament.' : '';
   if (L.kind === 'text'){ $('txtVal').value = L.text; $('txtFont').value = L.font; $('txtColor').value = L.color; $('txtCurve').value = L.curve || 0; $('txtOutline').value = L.outline || '#141210'; $('txtOutlineW').value = L.outline ? (L.outlineW || 0) : 0; }
   if (L.kind === 'shape' || L.kind === 'stroke'){ $('shapeColor').value = L.color; $('shapeWidthCtl').style.display = L.kind === 'stroke' ? '' : 'none'; if (L.kind === 'stroke') $('shapeWidth').value = L.width || 3; }
@@ -1133,6 +1262,9 @@ $('lyrDown').onclick = () => { if (selected > 0){ const [L] = layers.splice(sele
 $('lyrDup').onclick = () => { if (selected >= 0){ const c = JSON.parse(JSON.stringify(serializeLayer(layers[selected]))); c.x += 4; c.y += 4; deserialize({ v:1, backing, bgColor, tabColor, border: border ? { ...border } : null, tabClear, bgPhoto: bgPhoto ? { src: bgPhoto.src } : null, layers: [...layers.map(serializeLayer), c] }).then(() => { selected = layers.length - 1; afterChange('Duplicated.'); }); } };
 $('lyrDel').onclick = () => { if (selected >= 0){ layers.splice(selected, 1); selected = -1; afterChange('Deleted.'); } };
 $('photoAdj').onclick = () => { adjustPhoto = !adjustPhoto; refreshPanel(); };
+function setPhotoShape(v){ const L = layers[selected]; if (!L || L.kind !== 'photo') return; L.shape = v; afterChange('Frame shape set.'); refreshPanel(); syncFloat(); }
+$('pShape').addEventListener('change', () => setPhotoShape($('pShape').value));
+$('fpShape').addEventListener('change', () => setPhotoShape($('fpShape').value));
 stage.addEventListener('wheel', e => {
   if (adjustPhotoWanted()){ e.preventDefault(); const L = layers[selected]; L.zoom = Math.min(5, Math.max(1, (L.zoom || 1) * (e.deltaY < 0 ? 1.08 : 0.93))); draw(); autosave(); }
 }, { passive: false });
@@ -1170,6 +1302,8 @@ function syncFloat(){
   } else warn.style.display = 'none';
   document.querySelectorAll('.fp-textonly').forEach(e => e.style.display = L.kind === 'text' ? '' : 'none');
   document.querySelector('.fp-colorrow').style.display = L.kind === 'photo' ? 'none' : '';
+  document.querySelector('.fp-photorow').style.display = L.kind === 'photo' ? '' : 'none';
+  if (L.kind === 'photo') $('fpShape').value = L.shape || 'rect';
   document.querySelector('.fp-strokerow').style.display = L.kind === 'stroke' ? '' : 'none';
   if (L.kind === 'text'){
     if (document.activeElement !== $('fpText')) $('fpText').value = L.text;
