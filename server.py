@@ -4814,6 +4814,15 @@ def api_checkout():
     if pid == CUSTOM_ORN_PID:
         # Custom ornaments: the uploaded design files must exist
         # (Antonio, 2026-11-28). Backing price is derived server-side.
+        # Qty is re-parsed unclamped (the generic clamp caps at 10): the
+        # staircase runs to 19 and 20+ gets the contact-us message.
+        try:
+            qty = int(data.get("qty") or 0)
+        except (TypeError, ValueError):
+            qty = 0
+        _qe = orn_qty_error(qty, lang)
+        if _qe:
+            return jsonify({"error": _qe}), 400
         _de = orn_design_error((data.get("design") or ""), lang,
                                need_back=orn_back_added(data.get("sides")))
         if _de:
@@ -5018,6 +5027,13 @@ def api_cart_checkout():
             if _de:
                 return jsonify({"error": _de}), 400
         if pid == CUSTOM_ORN_PID:
+            try:
+                qty = int(it.get("qty") or 0)
+            except (TypeError, ValueError):
+                qty = 0
+            _qe = orn_qty_error(qty, lang)
+            if _qe:
+                return jsonify({"error": _qe}), 400
             _de = orn_design_error((it.get("design") or ""), lang,
                                    need_back=orn_back_added(it.get("sides")))
             if _de:
