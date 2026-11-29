@@ -170,6 +170,10 @@
       <button id="bkAcrylic" class="active">Transparent acrylic<small>Clear 1/8 in acrylic, your art floats - $15.00</small></button>
       <button id="bkPlastic">Plastic backing<small>Coloured bauble, full colour print - $10.00</small></button>
     </div>
+    <div style="margin-top:10px; font-size:13px; color:#555; background:#fbf3df; border:1px solid #e6dfd2; border-radius:10px; padding:9px 12px;">
+      <strong style="color:#141210;">Same design, better price:</strong>
+      1-3: acrylic $15.00 / plastic $10.00 each &nbsp;·&nbsp; 4-9: $13.50 / $9.00 each &nbsp;·&nbsp; 10-19: $12.00 / $8.00 each &nbsp;·&nbsp; 20 or more: <a href="/contact.html">contact us</a> for a batch price.
+    </div>
     <div id="plasticOpts" style="display:none; margin-top:12px;">
       <div style="font-size:13px; color:#555;">Plastic colour:</div>
       <div class="seg" style="margin-top:6px;" id="pcolSeg">
@@ -194,6 +198,7 @@
       <button id="addText">+ Text</button>
       <button id="drawBtn">Draw</button>
       <button id="undoBtn">Undo</button>
+      <button id="redoBtn">Redo</button>
       <button id="clearBtn">Clear</button>
     </div>
     <div id="drawCtl" style="display:none; margin-top:10px; align-items:center; gap:8px;">
@@ -844,9 +849,11 @@ async function deserialize(d){
   $('backToggle').checked = backEnabled;
   syncBackingUI(); syncSideUI(); draw();
 }
+let redoStack = [];
 function pushHistory(){
   history.push(JSON.stringify(serialize()));
   if (history.length > 30) history.shift();
+  redoStack = [];   // a fresh edit kills the redo future
 }
 function afterChange(msg){ pushHistory(); autosave(); draw(); if (msg) setStatus(msg); }
 let asT = null;
@@ -882,12 +889,30 @@ document.addEventListener('keydown', e => {
     layers.splice(selected, 1); selected = -1; afterChange('Deleted.');
   }
 });
-$('undoBtn').onclick = async () => {
+async function doUndo(){
   if (history.length < 2){ setStatus('Nothing to undo.'); return; }
-  history.pop();
+  redoStack.push(history.pop());
   await deserialize(JSON.parse(history[history.length - 1]));
   autosave(); setStatus('Undone.');
-};
+}
+async function doRedo(){
+  if (!redoStack.length){ setStatus('Nothing to redo.'); return; }
+  const s = redoStack.pop();
+  history.push(s);
+  await deserialize(JSON.parse(s));
+  autosave(); setStatus('Redone.');
+}
+$('undoBtn').onclick = doUndo;
+$('redoBtn').onclick = doRedo;
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+  if ((e.ctrlKey || e.metaKey) && !e.altKey){
+    const k = (e.key || '').toLowerCase();
+    if (k === 'z' && !e.shiftKey){ e.preventDefault(); doUndo(); }
+    else if ((k === 'z' && e.shiftKey) || k === 'y'){ e.preventDefault(); doRedo(); }
+  }
+});
 document.querySelectorAll('.examples figure').forEach(f => f.addEventListener('click', async () => {
   const img = await loadImg(f.dataset.start);
   if (img){ bgPhoto = { img, src: f.dataset.start }; afterChange('That design is now your background. Add a name, a date, or your own touches on top.'); }

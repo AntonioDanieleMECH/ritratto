@@ -1140,8 +1140,8 @@ def seed():
     # fix for the already-seeded row.
     conn.execute(
         "UPDATE products SET description=?, description_fr=? WHERE id='ornament-custom'",
-        ('Design your own 90 mm Christmas bauble: add photos, text and shapes on the real ornament template, then choose transparent acrylic ($15.00) or a plastic bauble in white, red or green ($10.00, optional printed back +$3.00). Made in Montreal.',
-         "Créez votre propre boule de Noël de 90 mm : ajoutez photos, texte et formes sur le vrai modèle d'ornement, puis choisissez l'acrylique transparent (15,00 $) ou la boule en plastique blanc, rouge ou vert (10,00 $, dos imprimé en option +3,00 $). Fait à Montréal."))
+        ('Design your own 90 mm Christmas bauble: add photos, text and shapes on the real ornament template, then choose transparent acrylic ($15.00) or a plastic bauble in white, red or green ($10.00, optional printed back +$3.00). Same design in quantity: 4-9 at $13.50 / $9.00 each, 10-19 at $12.00 / $8.00 each; for 20 or more, contact us for a batch price. Made in Montreal.',
+         "Créez votre propre boule de Noël de 90 mm : ajoutez photos, texte et formes sur le vrai modèle d'ornement, puis choisissez l'acrylique transparent (15,00 $) ou la boule en plastique blanc, rouge ou vert (10,00 $, dos imprimé en option +3,00 $). Le même design en quantité : 4 à 9 à 13,50 $ / 9,00 $ chacun, 10 à 19 à 12,00 $ / 8,00 $ chacun; pour 20 ou plus, contactez-nous pour un prix de lot. Fait à Montréal."))
     # Two stained glass Nativity ornaments (2026-11-29, Antonio): his real
     # printed designs sold as finished products, $15.00 each, with his real
     # photos of the printed ornaments (no generated product shots).
@@ -4866,7 +4866,10 @@ def api_checkout():
         engraving = sides_summary(_clean_sides, lang)[:1500]
     # Size variants (mini bust: Small $19.99 / Large $29.99, MSRP + $5).
     if pid == CUSTOM_ORN_PID:
-        amount = orn_unit_cents(size) * qty  # backing price, server-side
+        _qe = orn_qty_error(qty, lang)
+        if _qe:
+            return jsonify({"error": _qe}), 400
+        amount = orn_unit_cents(size, qty) * qty  # backing price + staircase, server-side
         if orn_back_added(data.get("sides")):
             amount += ORN_BACK_CENTS * qty  # printed back design, +$3 each
     elif pid == CUSTOM_KC_PID:
@@ -5065,7 +5068,10 @@ def api_cart_checkout():
             return jsonify({"error": t(lang, "err_stock")}), 400
         # Same pricing rules as /api/checkout.
         if pid == CUSTOM_ORN_PID:
-            line_amount = orn_unit_cents(size) * qty  # backing price, server-side
+            _qe = orn_qty_error(qty, lang)
+            if _qe:
+                return jsonify({"error": _qe}), 400
+            line_amount = orn_unit_cents(size, qty) * qty  # backing price + staircase, server-side
             if orn_back_added(it.get("sides")):
                 line_amount += ORN_BACK_CENTS * qty  # printed back design, +$3 each
         elif pid == CUSTOM_KC_PID:
@@ -5975,10 +5981,32 @@ def orn_back_added(raw_sides):
     return False
 
 
-def orn_unit_cents(size_raw):
+ORN_MAX_QTY = 19   # 20+ of the same design: contact us for a batch price
+
+
+def orn_qty_error(qty, lang):
+    if qty < 1:
+        return ("Quantity must be at least 1." if lang == "en" else
+                "La quantité doit être d'au moins 1.")
+    if qty > ORN_MAX_QTY:
+        return ("For 20 or more of the same design, contact us through the "
+                "contact page for a batch price." if lang == "en" else
+                "Pour 20 exemplaires ou plus du même design, contactez-nous "
+                "par la page contact pour un prix de lot.")
+    return None
+
+
+def orn_unit_cents(size_raw, qty=1):
     """Backing rides in the line's size field: 'Plastic' = $10.00,
-    anything else (default 'Acrylic') = $15.00."""
-    return ORN_PLASTIC_CENTS if (size_raw or "").strip() == "Plastic" else ORN_ACRYLIC_CENTS
+    anything else (default 'Acrylic') = $15.00. Same-design staircase
+    (Antonio, 2026-11-29): 4-9 units -10%, 10-19 units -20%; 20+ is
+    refused by orn_qty_error so the customer contacts us instead."""
+    base = ORN_PLASTIC_CENTS if (size_raw or "").strip() == "Plastic" else ORN_ACRYLIC_CENTS
+    if qty >= 10:
+        return base * 80 // 100
+    if qty >= 4:
+        return base * 90 // 100
+    return base
 
 
 @app.route("/api/ornament-design-upload", methods=["POST"])
