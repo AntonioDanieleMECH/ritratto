@@ -661,6 +661,10 @@ def db():
         "(id TEXT PRIMARY KEY, created TEXT, name TEXT, email TEXT, "
         " product TEXT, message TEXT)"
     )
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS contact_messages "
+        "(id TEXT PRIMARY KEY, created TEXT, name TEXT, email TEXT, message TEXT)"
+    )
     # legacy lamp designer orders
     conn.execute(
         "CREATE TABLE IF NOT EXISTS lamp_orders "
@@ -5460,6 +5464,32 @@ def api_engraving_request():
     return jsonify({"ok": True, "emailed": ok})
 
 
+@app.route("/api/contact", methods=["POST"])
+def api_contact():
+    """Contact page message box (Antonio, 2026-11-29): the site shows a
+    form, never his email. Messages are saved and emailed to him."""
+    data = request.get_json(force=True)
+    lang = (data.get("lang") or "").strip().lower()
+    if lang not in ("fr", "en"):
+        lang = "fr"
+    name = (data.get("name") or "").strip()[:120]
+    email = (data.get("email") or "").strip()[:160]
+    message = (data.get("message") or "").strip()[:4000]
+    if not name or not message or "@" not in email:
+        return jsonify({"error": t(lang, "err_request")}), 400
+    rid = "msg_" + uuid.uuid4().hex[:10]
+    conn = db()
+    conn.execute(
+        "INSERT INTO contact_messages (id, created, name, email, message) "
+        "VALUES (?,?,?,?,?)", (rid, now_iso(), name, email, message))
+    conn.commit()
+    conn.close()
+    ok, _ = send_email(
+        SUPPORT_EMAIL, f"New contact message from {name}",
+        f"Name: {name}\nEmail: {email}\n\n{message}\n")
+    return jsonify({"ok": True, "emailed": ok})
+
+
 @app.route("/api/portrait-idea", methods=["POST"])
 def api_portrait_idea():
     data = request.get_json(force=True)
@@ -6504,7 +6534,7 @@ def admin_page():
 <div class="admin-wrap">
 <p class="kicker">ADN Creations</p>
 <h1>Store admin</h1>
-<p class="muted">Manage products, preorders, announcements, work-in-progress updates, and orders. Changes go live immediately. <a href="/admin/analytics">Visitor analytics</a> · <a href="/admin/ornament-designs">Ornament designs</a> · <a href="/admin/site-text">Site text</a> · <a href="/admin/logout">Log out</a></p>
+<p class="muted">Manage products, preorders, announcements, work-in-progress updates, and orders. Changes go live immediately. <a href="/admin/analytics">Visitor analytics</a> · <a href="/admin/ornament-designs">Ornament designs</a> · <a href="/api/admin/contact-messages">Contact messages</a> · <a href="/admin/site-text">Site text</a> · <a href="/admin/logout">Log out</a></p>
 
 <div class="admin-card">
 <h2>Products</h2>
@@ -7378,6 +7408,16 @@ def admin_engraving_requests():
     rows = conn.execute("SELECT * FROM engraving_requests ORDER BY created DESC LIMIT 200").fetchall()
     conn.close()
     return jsonify({"requests": [dict(r) for r in rows]})
+
+
+@app.route("/api/admin/contact-messages")
+def admin_contact_messages():
+    if not admin_ok():
+        abort(403)
+    conn = db()
+    rows = conn.execute("SELECT * FROM contact_messages ORDER BY created DESC LIMIT 200").fetchall()
+    conn.close()
+    return jsonify({"messages": [dict(r) for r in rows]})
 
 
 @app.route("/api/admin/portrait-ideas")

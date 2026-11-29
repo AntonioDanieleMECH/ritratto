@@ -180,7 +180,9 @@
       "about.faq6_a": "Antonio Daniele, étudiant en génie mécanique à McGill avec onze ans d'expérience en impression 3D. Il a construit sa première imprimante 3D quand il était enfant.",
 
       "contact.kicker": "Contact", "contact.h1": "Parlez à l'atelier.",
-      "contact.p": "Pour le travail sur mesure, la vente en gros et la presse, le courriel est le plus rapide.",
+      "contact.p": "Pour le travail sur mesure, la vente en gros et la presse, écrivez-nous par le formulaire, c'est le plus rapide.",
+      "contact.f_name": "Votre nom", "contact.f_email": "Votre courriel", "contact.f_msg": "Votre message", "contact.f_send": "Envoyer le message",
+      "contact.ok": "Message envoyé. Nous répondons en général en 24 heures ouvrables.", "contact.err": "Le message n'a pas pu être envoyé. Réessayez dans un moment.",
       "contact.office_h": "Bureau du centre-ville",
       "contact.addr1": "204, rue du Saint-Sacrement, bureau 300",
       "contact.addr2": "H2Y 1W8 Montréal (QC)",
@@ -443,7 +445,9 @@
       "about.faq6_a": "Antonio Daniele, a mechanical engineering student at McGill with 11 years of 3D printing experience. He built his first 3D printer as a kid.",
 
       "contact.kicker": "Contact", "contact.h1": "Talk to the workshop.",
-      "contact.p": "For custom work, wholesale, and press, email is fastest.",
+      "contact.p": "For custom work, wholesale, and press, the message form is fastest.",
+      "contact.f_name": "Your name", "contact.f_email": "Your email", "contact.f_msg": "Your message", "contact.f_send": "Send the message",
+      "contact.ok": "Message sent. We usually reply within 24 business hours.", "contact.err": "The message could not be sent. Please try again in a moment.",
       "contact.office_h": "Downtown office",
       "contact.addr1": "204 rue du Saint-Sacrement, Espace 300",
       "contact.addr2": "H2Y 1W8 Montréal QC",

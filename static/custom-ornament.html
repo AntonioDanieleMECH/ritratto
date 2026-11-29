@@ -76,7 +76,23 @@
   .btn.secondary { background:#fff; color:#141210; border:1.5px solid #d8cfba; }
   .btn:disabled { opacity:.4; cursor:default; }
   #status { font-size:13px; color:#555; min-height:20px; margin-top:10px; line-height:1.45; }
-  #stageWrap { text-align:center; }
+  #stageWrap { text-align:center; position:relative; }
+  /* Floating quick editor: appears on the bauble when an item is selected,
+     so its settings are right there (Antonio, 2026-11-29). */
+  #floatPanel { position:absolute; left:50%; transform:translateX(-50%); bottom:12px; width:min(440px, 94%); background:rgba(255,255,255,.97); border:1.5px solid #b98a1c; border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.18); padding:10px 12px; display:none; z-index:5; text-align:left; }
+  #floatPanel.open { display:block; }
+  #floatPanel .fp-row { display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap; }
+  #floatPanel .fp-row:first-child { margin-top:0; }
+  #floatPanel input[type=text] { flex:1; min-width:110px; padding:8px 10px; border:1.5px solid #d8cfba; border-radius:8px; font-size:15px; }
+  #floatPanel select { padding:8px 4px; border:1.5px solid #d8cfba; border-radius:8px; max-width:130px; }
+  #floatPanel input[type=color] { width:42px; height:36px; border:1.5px solid #d8cfba; border-radius:8px; padding:2px; background:#fff; cursor:pointer; }
+  #floatPanel label { font-size:12px; color:#555; display:flex; align-items:center; gap:6px; flex:1; min-width:100px; }
+  #floatPanel input[type=range] { flex:1; }
+  #floatPanel button { padding:7px 11px; border-radius:8px; border:1.5px solid #d8cfba; background:#fff; font-weight:600; cursor:pointer; font-size:12.5px; }
+  #floatPanel #fpDone { background:#b98a1c; color:#fff; border-color:#b98a1c; }
+  #floatPanel .fp-note { font-size:11.5px; color:#777; }
+  .pal { display:flex; gap:5px; flex-wrap:wrap; align-items:center; }
+  .pal-dot { width:22px; height:22px; border-radius:50%; border:2px solid #d8cfba; cursor:pointer; padding:0; }
   #stage { max-width:100%; height:auto; touch-action:none; cursor:grab;
     background: repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 0 0/22px 22px;
     border-radius:10px; border:1px solid #e6dfd2; }
@@ -174,7 +190,7 @@
     <div id="drawCtl" style="display:none; margin-top:10px; align-items:center; gap:8px;">
       <span style="font-size:13px;">Brush</span>
       <input type="color" id="drawColor" value="#b3261e">
-      <input type="range" id="drawSize" min="1" max="12" step="0.5" value="3" style="flex:1;" title="Brush thickness">
+      <input type="range" id="drawSize" min="1" max="24" step="0.5" value="3" style="flex:1;" title="Brush thickness">
       <span style="font-size:12px; color:#777;">Draw on the ornament with your mouse or finger. Tap Draw again to stop.</span>
     </div>
     <input type="file" id="file" accept="image/*" style="display:none">
@@ -231,12 +247,21 @@
           </select>
           <input type="color" id="txtColor" value="#141210">
         </div>
+        <div class="pal" data-pal="txtColor" style="margin-top:8px;"></div>
         <div style="font-size:13px; margin-top:8px;">Curve the writing
           <input type="range" id="txtCurve" min="-100" max="100" value="0">
         </div>
+        <div style="display:flex; gap:8px; align-items:center; margin-top:8px; font-size:13px;">
+          <span>Outline</span>
+          <input type="color" id="txtOutline" value="#141210">
+          <input type="range" id="txtOutlineW" min="0" max="3" step="0.1" value="0" style="flex:1;" title="Outline thickness">
+        </div>
+        <div class="pal" data-pal="txtOutline" style="margin-top:6px;"></div>
       </div>
       <div id="shapeCtl" style="display:none; align-items:center; gap:8px;">
         <span style="font-size:13px;">Colour</span> <input type="color" id="shapeColor" value="#b98a1c">
+        <span id="shapeWidthCtl" style="font-size:13px; display:none;">Brush width <input type="range" id="shapeWidth" min="0.5" max="24" step="0.5" value="3"></span>
+        <div class="pal" data-pal="shapeColor" style="margin-top:6px;"></div>
       </div>
       <div style="font-size:13px; margin-top:10px;">Size
         <input type="range" id="lyrSize" min="10" max="200" value="100">
@@ -276,6 +301,42 @@
   <section class="card" id="stageWrap">
     <canvas id="stage" width="900" height="1089"></canvas>
     <p class="hint">This is the real 90 mm bauble outline we cut, tab and hanging hole included. Artwork prints on the round part and on the tab; the hole itself is cut out. Drag an item to move it, drag the gold corner to resize, the top handle to rotate, and press Delete on your keyboard to remove the selected item. On a photo, use "Adjust photo inside its frame" to pan and zoom the picture itself.</p>
+    <div id="floatPanel">
+      <div class="fp-row fp-textonly">
+        <input type="text" id="fpText" maxlength="60" placeholder="Your text">
+        <select id="fpFont"></select>
+      </div>
+      <div class="fp-row fp-colorrow">
+        <input type="color" id="fpColor" value="#141210">
+        <div class="pal" id="fpPal"></div>
+      </div>
+      <div class="fp-row fp-textonly">
+        <span class="fp-note">Outline</span>
+        <input type="color" id="fpOutline" value="#141210">
+        <label>Thickness <input type="range" id="fpOutlineW" min="0" max="3" step="0.1" value="0"></label>
+      </div>
+      <div class="fp-row">
+        <label>Size <input type="range" id="fpSize" min="10" max="200" value="100"></label>
+        <label>Turn <input type="range" id="fpRot" min="-180" max="180" value="0"></label>
+        <label class="fp-textonly">Curve <input type="range" id="fpCurve" min="-100" max="100" value="0"></label>
+        <label class="fp-strokerow" style="display:none;">Brush width <input type="range" id="fpWidth" min="0.5" max="24" step="0.5" value="3"></label>
+      </div>
+      <div class="fp-row">
+        <span class="fp-note">Align:</span>
+        <button type="button" data-al="c">Centre</button>
+        <button type="button" data-al="h">Centre ↔</button>
+        <button type="button" data-al="v">Centre ↕</button>
+        <button type="button" data-al="l">Left edge</button>
+        <button type="button" data-al="r">Right edge</button>
+        <button type="button" data-al="t">Top</button>
+        <button type="button" data-al="b">Bottom</button>
+      </div>
+      <div class="fp-row">
+        <button type="button" id="fpDel">Delete</button>
+        <button type="button" id="fpDone">Done</button>
+        <span class="fp-note">Double-click your words on the bauble to type.</span>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -356,7 +417,7 @@ function addImageLayer(img, src){
   selected = layers.length - 1; afterChange('Photo added. Drag to move, gold corner to resize.');
 }
 function addTextLayer(){
-  layers.push({ kind:'text', text:'Your text', font:"'Baloo 2', sans-serif", size:11, color:'#141210', curve:0, x:0, y:18, rot:0 });
+  layers.push({ kind:'text', text:'Your text', font:"'Baloo 2', sans-serif", size:11, color:'#141210', curve:0, outline:'', outlineW:0.8, x:0, y:18, rot:0 });
   selected = layers.length - 1; afterChange('Text added. Edit it in the panel on the left.');
 }
 function addShapeLayer(shape){
@@ -436,8 +497,11 @@ function drawLayer(ctx, L){
   } else if (L.kind === 'text'){
     ctx.font = '700 ' + L.size + 'px ' + L.font;
     ctx.fillStyle = L.color;
+    const hasOl = !!L.outline && (L.outlineW || 0) > 0;
+    if (hasOl){ ctx.strokeStyle = L.outline; ctx.lineWidth = L.outlineW; ctx.lineJoin = 'round'; ctx.miterLimit = 2; }
     if (!L.curve){
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (hasOl) ctx.strokeText(L.text || '', 0, 0);
       ctx.fillText(L.text || '', 0, 0);
     } else {
       // Writing on an arc: curve > 0 arches up, < 0 bends down.
@@ -454,6 +518,7 @@ function drawLayer(ctx, L){
         ctx.save();
         ctx.translate(Rr * Math.sin(th), dir * (Rr - Rr * Math.cos(th)) - dir * L.size * 0.1);
         ctx.rotate(dir * th);
+        if (hasOl) ctx.strokeText(ch, 0, 0);
         ctx.fillText(ch, 0, 0);
         ctx.restore();
         s += widths[i];
@@ -629,7 +694,7 @@ function adjustPhotoWanted(){ return adjustPhoto && selected >= 0 && layers[sele
 function serializeLayer(L){
   const o = { kind: L.kind, x: L.x, y: L.y, rot: L.rot || 0 };
   if (L.kind === 'photo'){ o.src = L.src; o.w = L.w; o.h = L.h; o.zoom = L.zoom || 1; o.ox = L.ox || 0; o.oy = L.oy || 0; }
-  if (L.kind === 'text'){ o.text = L.text; o.font = L.font; o.size = L.size; o.color = L.color; o.curve = L.curve || 0; }
+  if (L.kind === 'text'){ o.text = L.text; o.font = L.font; o.size = L.size; o.color = L.color; o.curve = L.curve || 0; o.outline = L.outline || ''; o.outlineW = L.outlineW || 0; }
   if (L.kind === 'shape'){ o.shape = L.shape; o.color = L.color; o.size = L.size; }
   if (L.kind === 'stroke'){ o.points = (L.points || []).map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]); o.color = L.color; o.width = L.width; }
   return o;
@@ -782,17 +847,18 @@ $('qtySel').addEventListener('change', refreshPrice);
 function refreshPanel(){
   const L = layers[selected];
   $('layerPanel').style.display = L ? 'block' : 'none';
-  if (!L) return;
+  if (!L){ syncFloat(); return; }
   $('textCtl').style.display = L.kind === 'text' ? 'block' : 'none';
   $('shapeCtl').style.display = (L.kind === 'shape' || L.kind === 'stroke') ? 'flex' : 'none';
   $('photoAdj').style.display = L.kind === 'photo' ? 'block' : 'none';
   $('photoAdjHint').textContent = L.kind === 'photo' ? 'Tip: the frame crops the photo. Adjust mode lets you drag the photo inside the frame; use Size for the frame, and the slider below the stage hint for zoom with the mouse wheel over the ornament.' : '';
-  if (L.kind === 'text'){ $('txtVal').value = L.text; $('txtFont').value = L.font; $('txtColor').value = L.color; $('txtCurve').value = L.curve || 0; }
-  if (L.kind === 'shape' || L.kind === 'stroke'){ $('shapeColor').value = L.color; }
+  if (L.kind === 'text'){ $('txtVal').value = L.text; $('txtFont').value = L.font; $('txtColor').value = L.color; $('txtCurve').value = L.curve || 0; $('txtOutline').value = L.outline || '#141210'; $('txtOutlineW').value = L.outline ? (L.outlineW || 0) : 0; }
+  if (L.kind === 'shape' || L.kind === 'stroke'){ $('shapeColor').value = L.color; $('shapeWidthCtl').style.display = L.kind === 'stroke' ? '' : 'none'; if (L.kind === 'stroke') $('shapeWidth').value = L.width || 3; }
   const b = layerBounds(L);
   $('lyrSize').value = Math.round(Math.max(b.w, b.h) / 90 * 100);
   $('lyrRot').value = L.rot || 0;
   $('photoAdj').textContent = adjustPhoto ? 'Adjusting photo: ON (drag moves the photo)' : 'Adjust photo inside its frame';
+  syncFloat();
 }
 $('txtVal').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.text = $('txtVal').value; draw(); autosave(); } });
 $('txtFont').addEventListener('change', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.font = $('txtFont').value; draw(); autosave(); } });
@@ -816,6 +882,66 @@ $('photoAdj').onclick = () => { adjustPhoto = !adjustPhoto; refreshPanel(); };
 stage.addEventListener('wheel', e => {
   if (adjustPhotoWanted()){ e.preventDefault(); const L = layers[selected]; L.zoom = Math.min(5, Math.max(1, (L.zoom || 1) * (e.deltaY < 0 ? 1.08 : 0.93))); draw(); autosave(); }
 }, { passive: false });
+
+// ---- floating quick editor + colour palettes (Antonio, 2026-11-29) ----
+const PALETTE = ['#141210', '#ffffff', '#b98a1c', '#8a5a13', '#c0392b', '#7b1e1e', '#1f4e79', '#2e86de', '#1e7a46', '#14532d', '#6c3483', '#e67e22', '#795548', '#ec87bf', '#808080', '#f5eeda'];
+document.querySelectorAll('.pal').forEach(pal => {
+  const target = pal.id === 'fpPal' ? 'fpColor' : pal.dataset.pal;
+  for (const c of PALETTE){
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pal-dot'; b.style.background = c; b.title = c;
+    b.onclick = () => { const inp = $(target); if (inp){ inp.value = c; inp.dispatchEvent(new Event('input')); } };
+    pal.appendChild(b);
+  }
+});
+$('fpFont').innerHTML = $('txtFont').innerHTML;
+function syncFloat(){
+  const L = layers[selected];
+  $('floatPanel').classList.toggle('open', !!L);
+  if (!L) return;
+  document.querySelectorAll('.fp-textonly').forEach(e => e.style.display = L.kind === 'text' ? '' : 'none');
+  document.querySelector('.fp-colorrow').style.display = L.kind === 'photo' ? 'none' : '';
+  document.querySelector('.fp-strokerow').style.display = L.kind === 'stroke' ? '' : 'none';
+  if (L.kind === 'text'){
+    if (document.activeElement !== $('fpText')) $('fpText').value = L.text;
+    $('fpFont').value = L.font;
+    if (document.activeElement !== $('fpCurve')) $('fpCurve').value = L.curve || 0;
+    $('fpOutline').value = L.outline || '#141210';
+    if (document.activeElement !== $('fpOutlineW')) $('fpOutlineW').value = L.outline ? (L.outlineW || 0) : 0;
+  }
+  if (L.kind !== 'photo') $('fpColor').value = L.color || '#141210';
+  if (L.kind === 'stroke' && document.activeElement !== $('fpWidth')) $('fpWidth').value = L.width || 3;
+  const b = layerBounds(L);
+  if (document.activeElement !== $('fpSize')) $('fpSize').value = Math.round(Math.max(b.w, b.h) / 90 * 100);
+  if (document.activeElement !== $('fpRot')) $('fpRot').value = L.rot || 0;
+}
+$('fpText').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.text = $('fpText').value; draw(); autosave(); } });
+$('fpFont').addEventListener('change', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.font = $('fpFont').value; draw(); autosave(); } });
+$('fpColor').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind !== 'photo'){ L.color = $('fpColor').value; draw(); autosave(); } });
+$('fpCurve').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.curve = parseFloat($('fpCurve').value); draw(); autosave(); } });
+$('fpOutline').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.outline = $('fpOutline').value; if (!(L.outlineW > 0)) L.outlineW = 0.8; draw(); autosave(); } });
+$('fpOutlineW').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.outlineW = parseFloat($('fpOutlineW').value); if (L.outlineW > 0 && !L.outline) L.outline = $('fpOutline').value; draw(); autosave(); } });
+$('fpWidth').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'stroke'){ L.width = parseFloat($('fpWidth').value); draw(); autosave(); } });
+$('fpSize').addEventListener('input', () => { const L = layers[selected]; if (!L) return; const b = layerBounds(L), target = parseFloat($('fpSize').value) / 100 * 90, cur = Math.max(b.w, b.h), f = target / cur; if (L.kind === 'photo'){ L.w *= f; L.h *= f; } else if (L.kind === 'text'){ L.size *= f; } else if (L.kind === 'stroke'){ L.points = L.points.map(p => [p[0] * f, p[1] * f]); L.width *= f; } else { L.size *= f; } draw(); autosave(); });
+$('fpRot').addEventListener('input', () => { const L = layers[selected]; if (L){ L.rot = parseFloat($('fpRot').value); draw(); autosave(); } });
+$('fpDel').onclick = () => { if (selected >= 0){ layers.splice(selected, 1); selected = -1; afterChange('Deleted.'); } };
+$('fpDone').onclick = () => { selected = -1; afterChange(); };
+document.querySelectorAll('#floatPanel [data-al]').forEach(btn => btn.onclick = () => {
+  const L = layers[selected]; if (!L) return;
+  const b = layerBounds(L), m = 2, a = btn.dataset.al;
+  if (a === 'c'){ L.x = 0; L.y = 0; }
+  if (a === 'h') L.x = 0;
+  if (a === 'v') L.y = 0;
+  if (a === 'l') L.x = -R + b.w / 2 + m;
+  if (a === 'r') L.x = R - b.w / 2 - m;
+  if (a === 't') L.y = -R + b.h / 2 + m;
+  if (a === 'b') L.y = R - b.h / 2 - m;
+  afterChange();
+});
+stage.addEventListener('dblclick', () => { const L = layers[selected]; if (L && L.kind === 'text'){ $('fpText').focus(); $('fpText').select(); } });
+$('txtOutline').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.outline = $('txtOutline').value; if (!(L.outlineW > 0)) L.outlineW = 0.8; draw(); autosave(); } });
+$('txtOutlineW').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.outlineW = parseFloat($('txtOutlineW').value); if (L.outlineW > 0 && !L.outline) L.outline = $('txtOutline').value; draw(); autosave(); } });
+$('shapeWidth').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'stroke'){ L.width = parseFloat($('shapeWidth').value); draw(); autosave(); } });
 
 // ---- print render + upload ----
 function renderPrint(w){
