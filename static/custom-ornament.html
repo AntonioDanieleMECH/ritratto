@@ -1308,6 +1308,11 @@ function renderDesignBar(){
     img.src = '/ornament_designs/orn_' + code + '_prev.png'; img.alt = 'Design ' + (i + 1);
     img.style.cssText = 'width:60px; height:60px; object-fit:contain; border-radius:8px; pointer-events:none; display:block;';
     b.appendChild(img);
+    const del = document.createElement('span');
+    del.textContent = '×'; del.title = 'Delete this design';
+    del.style.cssText = 'position:absolute; top:-7px; right:-7px; width:19px; height:19px; border-radius:50%; background:#b3261e; color:#fff; font-size:13px; font-weight:700; line-height:19px; text-align:center; cursor:pointer; pointer-events:auto; box-shadow:0 1px 4px rgba(0,0,0,.25);';
+    del.onclick = e => { e.stopPropagation(); deleteDesign(code); };
+    b.appendChild(del);
     if (active){
       const tag = document.createElement('span');
       tag.textContent = 'Open';
@@ -1332,6 +1337,21 @@ async function switchDesign(code){
     setStatus('Design ' + code + ' loaded.');
   } catch (e){ setStatus('Could not load that design. It may have been removed.'); }
 }
+async function startFresh(){
+  draftId = null; needsServerSave = false;
+  await deserialize({ v: 1, backing: 'acrylic', bgColor: '', tabColor: '', border: null, tabClear: false, bgPhoto: null, layers: [] });
+  backEnabled = false; $('backToggle').checked = false;
+  history = []; redoStack = []; pushHistory();
+  syncBackingUI(); renderDesignBar(); autosave();
+}
+async function deleteDesign(code){
+  if (!confirm('Delete this design for good? This cannot be undone.')) return;
+  try { await fetch('/api/ornament-design-delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ design_id: code }) }); } catch (e){}
+  designList = designList.filter(c => c !== code);
+  try { localStorage.setItem('adn_ornament_designs', JSON.stringify(designList)); } catch (e){}
+  if (code === draftId){ await startFresh(); setStatus('Design deleted. Fresh blank ornament.'); }
+  else { renderDesignBar(); setStatus('Design deleted.'); }
+}
 $('newDesignBtn').onclick = async () => {
   if (hasContent()){
     if (!draftId){
@@ -1341,12 +1361,8 @@ $('newDesignBtn').onclick = async () => {
     }
     noteDesign(draftId);
   }
-  draftId = null; needsServerSave = false;
-  await deserialize({ v: 1, backing: 'acrylic', bgColor: '', tabColor: '', border: null, tabClear: false, bgPhoto: null, layers: [] });
-  backEnabled = false; $('backToggle').checked = false;
-  history = []; redoStack = []; pushHistory();
-  syncBackingUI(); renderDesignBar(); autosave();
-  setStatus('Fresh blank ornament. Your other designs are up top under My designs.');
+  await startFresh();
+  setStatus('Fresh blank ornament. Your other designs are at the bottom under My designs.');
 };
 // ---- server auto-save: as soon as a design has content, keep a draft on
 // the server under one code, so the shop can find it if the customer

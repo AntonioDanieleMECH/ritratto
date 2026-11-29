@@ -6183,6 +6183,23 @@ def admin_ornament_designs():
     return shell("Ornament designs", "Saved custom ornament designs and drafts.", body)
 
 
+@app.route("/api/ornament-design-delete", methods=["POST"])
+def ornament_design_delete():
+    """Delete a saved ornament design and its files (customer-facing, from
+    the designer's My designs list; the 10-hex code is the credential,
+    same as the reopen link). Antonio, 2026-11-29."""
+    data = request.get_json(force=True, silent=True) or {}
+    did = (data.get("design_id") or "").strip()
+    if not re.fullmatch(r"[0-9a-f]{10}", did):
+        return jsonify({"error": "bad design id"}), 400
+    for suffix in ("_print.png", "_prev.png", "_project.json", "_back.png"):
+        try:
+            os.remove(os.path.join(ORNAMENT_DESIGN_DIR, "orn_" + did + suffix))
+        except OSError:
+            pass
+    return jsonify({"ok": True})
+
+
 @app.route("/api/ornament-project/<did>")
 def ornament_project_get(did):
     """Return a saved ornament project JSON so the designer can reopen it
