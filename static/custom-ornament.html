@@ -247,6 +247,10 @@
       <button data-tab="#141210" style="background:#141210;"></button>
       <input type="color" id="tabCustom" value="#f3ead8" title="Custom colour">
     </div>
+    <label style="display:flex; gap:8px; align-items:center; margin-top:10px; font-size:13px;">
+      <input type="checkbox" id="tabClear"> Keep photos off the top tab
+    </label>
+    <p style="font-size:12px; color:#777; margin:4px 0 0;">A big photo stops at the round part instead of spilling onto the tab. Text and shapes can still go on the tab.</p>
     <p style="font-size:12px; color:#777; margin:6px 0 0;">You can also drag photos, text and shapes onto the tab itself. The hole is cut out when we make it.</p>
 
     <div id="layerPanel">
@@ -411,6 +415,7 @@ const VIEW_SCALE = 10; // canvas px per mm (900 x 1089)
 
 let backing = 'acrylic';           // 'acrylic' | 'plastic'
 let border = null;                 // {color, w} | null: automatic circle border hugging the disc edge, always on top unless a layer has aboveBorder (Antonio, 2026-11-29)
+let tabClear = false;              // true: photo layers stop at the round part, tab stays clear for text/shapes (Antonio, 2026-11-29)
 let bgColor = '';                  // '' = none
 let tabColor = '';                 // '' = none (the top tab with the hole)
 let bgPhoto = null;                // {img, src}
@@ -628,7 +633,14 @@ function render(ctx, w, h, forPrint){
     ctx.fillStyle = tabColor; ctx.fillRect(0, 0, PIECE_W, PIECE_H);
     ctx.restore();
   }
-  for (const L of layers) if (!L.aboveBorder) drawLayer(ctx, L);
+  const drawL = L => {
+    if (tabClear && L.kind === 'photo'){
+      // Keep photos off the top tab: clip them to the round part only.
+      ctx.save(); ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.clip();
+      drawLayer(ctx, L); ctx.restore();
+    } else drawLayer(ctx, L);
+  };
+  for (const L of layers) if (!L.aboveBorder) drawL(L);
   if (border){
     // Automatic edge border: hugs the rim of the round part, grows inward
     // as it gets thicker, and sits on top of everything except layers
@@ -636,7 +648,7 @@ function render(ctx, w, h, forPrint){
     ctx.beginPath(); ctx.arc(CX, CY, R - border.w / 2, 0, Math.PI * 2);
     ctx.strokeStyle = border.color; ctx.lineWidth = border.w; ctx.stroke();
   }
-  for (const L of layers) if (L.aboveBorder) drawLayer(ctx, L);
+  for (const L of layers) if (L.aboveBorder) drawL(L);
   ctx.restore();
   if (!forPrint){
     // tab + outline + hole, editor only
@@ -767,12 +779,12 @@ function serializeLayer(L){
   if (L.kind === 'stroke'){ o.points = (L.points || []).map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]); o.color = L.color; o.width = L.width; }
   return o;
 }
-function snapSide(){ return { layers, bgColor, bgPhoto, tabColor, border }; }
+function snapSide(){ return { layers, bgColor, bgPhoto, tabColor, border, tabClear }; }
 function applySide(d){
   layers = d.layers || []; bgColor = d.bgColor || ''; bgPhoto = d.bgPhoto || null; tabColor = d.tabColor || '';
-  border = d.border || null;
+  border = d.border || null; tabClear = !!d.tabClear;
   selected = -1; adjustPhoto = false;
-  syncBgUI(); syncTabUI(); syncBorderUI(); draw();
+  syncBgUI(); syncTabUI(); syncBorderUI(); $('tabClear').checked = tabClear; draw();
 }
 function setSide(s){
   if (s === side) return;
@@ -789,6 +801,7 @@ function serializeSide(d){
   return { bgColor: d.bgColor || '', tabColor: d.tabColor || '',
            bgPhoto: d.bgPhoto ? { src: d.bgPhoto.src } : null,
            border: d.border ? { color: d.border.color, w: d.border.w } : null,
+           tabClear: !!d.tabClear,
            layers: (d.layers || []).map(serializeLayer) };
 }
 function serialize(){
@@ -797,7 +810,7 @@ function serialize(){
   const backD = side === 'back' ? cur : sideStash.back;
   const f = serializeSide(frontD);
   return { v: 2, backing, plasticColor, backEnabled,
-           bgColor: f.bgColor, tabColor: f.tabColor, bgPhoto: f.bgPhoto, layers: f.layers, border: f.border,
+           bgColor: f.bgColor, tabColor: f.tabColor, bgPhoto: f.bgPhoto, layers: f.layers, border: f.border, tabClear: f.tabClear,
            back: backD ? serializeSide(backD) : null };
 }
 async function hydrateSide(d){
@@ -814,7 +827,7 @@ async function hydrateSide(d){
     if (o.kind === 'photo'){ const img = await loadImg(o.src); if (img) ls.push({ ...o, img }); }
     else ls.push({ ...o });
   }
-  return { layers: ls, bgColor: d.bgColor || '', bgPhoto: bg, tabColor: d.tabColor || '',
+  return { layers: ls, bgColor: d.bgColor || '', bgPhoto: bg, tabColor: d.tabColor || '', tabClear: !!d.tabClear,
            border: d.border ? { color: d.border.color || '#141210', w: d.border.w || 2 } : ringBorder };
 }
 async function deserialize(d){
@@ -849,7 +862,7 @@ $('file').addEventListener('change', () => {
 });
 $('addText').onclick = addTextLayer;
 document.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => addShapeLayer(b.dataset.shape));
-$('clearBtn').onclick = () => { layers = []; bgPhoto = null; bgColor = ''; tabColor = ''; border = null; selected = -1; syncBgUI(); syncTabUI(); syncBorderUI(); afterChange('Cleared.'); };
+$('clearBtn').onclick = () => { layers = []; bgPhoto = null; bgColor = ''; tabColor = ''; border = null; tabClear = false; $('tabClear').checked = false; selected = -1; syncBgUI(); syncTabUI(); syncBorderUI(); afterChange('Cleared.'); };
 $('drawBtn').onclick = () => {
   drawMode = !drawMode;
   $('drawBtn').style.borderColor = drawMode ? '#b98a1c' : '';
@@ -971,7 +984,7 @@ $('lyrSize').addEventListener('input', () => {
 $('lyrRot').addEventListener('input', () => { const L = layers[selected]; if (L){ L.rot = parseFloat($('lyrRot').value); draw(); autosave(); } });
 $('lyrUp').onclick = () => { if (selected >= 0 && selected < layers.length - 1){ const [L] = layers.splice(selected, 1); layers.push(L); selected = layers.length - 1; afterChange(); } };
 $('lyrDown').onclick = () => { if (selected > 0){ const [L] = layers.splice(selected, 1); layers.unshift(L); selected = 0; afterChange(); } };
-$('lyrDup').onclick = () => { if (selected >= 0){ const c = JSON.parse(JSON.stringify(serializeLayer(layers[selected]))); c.x += 4; c.y += 4; deserialize({ v:1, backing, bgColor, tabColor, border: border ? { ...border } : null, bgPhoto: bgPhoto ? { src: bgPhoto.src } : null, layers: [...layers.map(serializeLayer), c] }).then(() => { selected = layers.length - 1; afterChange('Duplicated.'); }); } };
+$('lyrDup').onclick = () => { if (selected >= 0){ const c = JSON.parse(JSON.stringify(serializeLayer(layers[selected]))); c.x += 4; c.y += 4; deserialize({ v:1, backing, bgColor, tabColor, border: border ? { ...border } : null, tabClear, bgPhoto: bgPhoto ? { src: bgPhoto.src } : null, layers: [...layers.map(serializeLayer), c] }).then(() => { selected = layers.length - 1; afterChange('Duplicated.'); }); } };
 $('lyrDel').onclick = () => { if (selected >= 0){ layers.splice(selected, 1); selected = -1; afterChange('Deleted.'); } };
 $('photoAdj').onclick = () => { adjustPhoto = !adjustPhoto; refreshPanel(); };
 stage.addEventListener('wheel', e => {
@@ -1071,6 +1084,7 @@ $('fpShOutlineW').addEventListener('input', () => { const L = layers[selected]; 
 $('shapeOutlineW').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'shape'){ L.outlineW = parseFloat($('shapeOutlineW').value); if (L.outlineW > 0 && !L.outline && L.shape !== 'ring') L.outline = $('shapeOutline').value; draw(); autosave(); } });
 $('fpMin').onclick = () => { const p = $('floatPanel'); p.classList.toggle('min'); $('fpMin').textContent = p.classList.contains('min') ? '+' : '–'; $('fpMin').title = p.classList.contains('min') ? 'Expand' : 'Minimize'; };
 $('borderToggle').onclick = () => { border = border ? null : { color: '#141210', w: 2 }; syncBorderUI(); afterChange(border ? 'Circle border added. It hugs the edge and stays on top.' : 'Circle border removed.'); };
+$('tabClear').addEventListener('change', () => { tabClear = $('tabClear').checked; afterChange(tabClear ? 'Photos now stop at the round part; the top tab stays clear.' : 'Photos can cover the top tab again.'); });
 $('borderColor').addEventListener('input', () => { if (border){ border.color = $('borderColor').value; draw(); autosave(); } });
 $('borderW').addEventListener('input', () => { if (border){ border.w = parseFloat($('borderW').value); draw(); autosave(); } });
 const toggleAbove = () => { const L = layers[selected]; if (L){ L.aboveBorder = !L.aboveBorder; afterChange(L.aboveBorder ? 'Item now sits in front of the border.' : 'Item now sits behind the border.'); } };
