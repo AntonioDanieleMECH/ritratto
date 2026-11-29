@@ -415,22 +415,53 @@
 </aside>
 
 <section class="showcase bottom" id="reviewsSection" style="padding-top:0;">
-  <h2>Reviews</h2>
-  <p id="reviewsAvg" style="color:#333;"></p>
-  <div id="reviewsList" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));"></div>
-  <p id="reviewsEmpty">No reviews yet for the custom ornament. If you made one, be the first to tell us how it came out.</p>
-  <p><a href="/reviews.html">See all our reviews</a></p>
-  <h3 style="margin:20px 0 8px; font-size:16px;">Leave a review</h3>
-  <form id="ornReviewForm" style="max-width:520px;">
-    <div class="field"><label for="orv-name">Your name</label><input type="text" id="orv-name" maxlength="80" required></div>
-    <div class="field"><label for="orv-rating">Rating</label>
-      <select id="orv-rating">
-        <option value="5">★★★★★</option><option value="4">★★★★☆</option><option value="3">★★★☆☆</option><option value="2">★★☆☆☆</option><option value="1">★☆☆☆☆</option>
-      </select></div>
-    <div class="field"><label for="orv-text">Your review</label><textarea id="orv-text" maxlength="2000" required></textarea></div>
-    <button class="btn" type="submit">Send review</button>
-    <div id="orv-msg" style="margin-top:10px; font-size:14px;"></div>
-  </form>
+  <style>
+    #reviewsCard { background:#fff; border:1px solid #e6dfd2; border-radius:16px; padding:24px 22px; box-shadow:0 2px 14px rgba(60,45,10,.06); }
+    #reviewsCard h2 { margin:0 0 2px; }
+    .rv-card { background:#fbf7ec; border:1px solid #eee3c8; border-radius:12px; padding:14px; margin:0; }
+    .rv-card img { width:100%; max-height:250px; object-fit:cover; border-radius:9px; display:block; margin:8px 0 4px; }
+    #ornReviewForm { background:#fbf7ec; border:1px solid #eee3c8; border-radius:12px; padding:18px; margin-top:20px; }
+    #ornReviewForm label { display:block; font-size:13px; font-weight:600; color:#5c4a1f; margin:12px 0 5px; }
+    #ornReviewForm label:first-child { margin-top:0; }
+    #ornReviewForm input[type="text"], #ornReviewForm textarea { width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid #d8cba6; border-radius:9px; font:inherit; font-size:14.5px; background:#fff; }
+    #ornReviewForm textarea { min-height:92px; resize:vertical; }
+    #ornReviewForm input[type="text"]:focus, #ornReviewForm textarea:focus { outline:2px solid #b98a1c; outline-offset:0; border-color:#b98a1c; }
+    .rv-stars { display:flex; gap:2px; }
+    .rv-stars button { background:none; border:none; font-size:27px; line-height:1; cursor:pointer; color:#d8cba6; padding:0 1px; }
+    .rv-stars button.on { color:#b98a1c; }
+    .rv-photo-btn { display:inline-block; padding:9px 14px; border:1.5px dashed #b98a1c; border-radius:9px; color:#8a6d1a; font-size:13.5px; font-weight:600; cursor:pointer; background:#fff; }
+    #orv-send { margin-top:16px; background:#A67C2E; color:#fff; border:none; padding:12px 26px; border-radius:10px; font-size:15px; font-weight:700; cursor:pointer; width:100%; }
+    #orv-send:hover { background:#8f6a26; }
+  </style>
+  <div id="reviewsCard">
+    <h2>Reviews</h2>
+    <p id="reviewsAvg" style="color:#333; margin:0 0 12px;"></p>
+    <div id="reviewsList" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));"></div>
+    <p id="reviewsEmpty" style="color:#555;">No reviews yet for the custom ornament. If you made one, be the first to tell us how it came out.</p>
+    <p style="margin:14px 0 0;"><a href="/reviews.html">See all our reviews</a></p>
+    <form id="ornReviewForm">
+      <div style="font-size:16px; font-weight:700; color:#141210;">Leave a review</div>
+      <label for="orv-name">Your name</label>
+      <input type="text" id="orv-name" maxlength="80" required>
+      <label>Rating</label>
+      <div class="rv-stars" id="orv-stars">
+        <button type="button" data-v="1">★</button><button type="button" data-v="2">★</button><button type="button" data-v="3">★</button><button type="button" data-v="4">★</button><button type="button" data-v="5" class="on">★</button>
+      </div>
+      <label for="orv-text">Your review</label>
+      <textarea id="orv-text" maxlength="2000" required placeholder="How did your ornament come out?"></textarea>
+      <label>Photo of your ornament (optional)</label>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <label class="rv-photo-btn" for="orv-photo">+ Add a photo</label>
+        <input type="file" id="orv-photo" accept="image/*" style="display:none;">
+        <span id="orv-photo-wrap" style="display:none; align-items:center; gap:8px;">
+          <img id="orv-photo-prev" alt="" style="width:52px; height:52px; object-fit:cover; border-radius:8px; border:1px solid #d8cba6;">
+          <button type="button" id="orv-photo-del" style="background:none; border:none; color:#b3261e; font-size:13px; cursor:pointer; padding:0;">Remove</button>
+        </span>
+      </div>
+      <button id="orv-send" type="submit">Send review</button>
+      <div id="orv-msg" style="margin-top:10px; font-size:14px;"></div>
+    </form>
+  </div>
 </section>
 <script>
 (function(){
@@ -441,21 +472,44 @@
     if (!rows.length) return;
     document.getElementById('reviewsEmpty').style.display = 'none';
     var avg = rows.reduce(function(a, r){ return a + r.rating; }, 0) / rows.length;
-    document.getElementById('reviewsAvg').innerHTML = '<span style="color:#b98a1c; font-size:17px;">' + stars(Math.round(avg)) + '</span> <b>' + avg.toFixed(1) + ' / 5</b> from ' + rows.length + (rows.length === 1 ? ' review' : ' reviews');
+    document.getElementById('reviewsAvg').innerHTML = '<span style="color:#b98a1c; font-size:18px;">' + stars(Math.round(avg)) + '</span> <b>' + avg.toFixed(1) + ' / 5</b> <span style="color:#777;">from ' + rows.length + (rows.length === 1 ? ' review' : ' reviews') + '</span>';
     document.getElementById('reviewsList').innerHTML = rows.map(function(r){
-      return '<figure style="padding:12px;"><div style="color:#b98a1c;">' + stars(r.rating) + '</div><p style="color:#333; font-size:14px; margin:6px 0;">' + esc(r.text) + '</p><figcaption>— ' + esc(r.name) + '</figcaption></figure>';
+      return '<figure class="rv-card"><div style="color:#b98a1c; font-size:15px;">' + stars(r.rating) + '</div>' +
+        (r.photo ? '<img src="' + esc(r.photo) + '" alt="Customer photo" loading="lazy">' : '') +
+        '<p style="color:#333; font-size:14.5px; margin:6px 0;">' + esc(r.text) + '</p>' +
+        '<figcaption style="font-size:12.5px; color:#777;">— ' + esc(r.name) + (r.created ? ' · ' + esc(String(r.created).slice(0, 10)) : '') + '</figcaption></figure>';
     }).join('');
   }).catch(function(){});
+  var rating = 5, reviewPhoto = '';
+  var starBtns = document.querySelectorAll('#orv-stars button');
+  function paintStars(){ starBtns.forEach(function(b){ b.classList.toggle('on', parseInt(b.dataset.v, 10) <= rating); }); }
+  starBtns.forEach(function(b){ b.addEventListener('click', function(){ rating = parseInt(b.dataset.v, 10); paintStars(); }); });
+  paintStars();
+  document.getElementById('orv-photo').addEventListener('change', function(){
+    var f = this.files[0]; if (!f) return;
+    fileToDataURL(f, function(img, url){
+      reviewPhoto = url;
+      document.getElementById('orv-photo-prev').src = url;
+      document.getElementById('orv-photo-wrap').style.display = 'inline-flex';
+    });
+    this.value = '';
+  });
+  document.getElementById('orv-photo-del').addEventListener('click', function(){
+    reviewPhoto = '';
+    document.getElementById('orv-photo-wrap').style.display = 'none';
+  });
   document.getElementById('ornReviewForm').addEventListener('submit', async function(e){
     e.preventDefault();
     var msg = document.getElementById('orv-msg');
-    var payload = { product_id: 'ornament-custom', name: document.getElementById('orv-name').value.trim(), rating: parseInt(document.getElementById('orv-rating').value, 10) || 5, text: document.getElementById('orv-text').value.trim(), lang: 'en' };
+    var payload = { product_id: 'ornament-custom', name: document.getElementById('orv-name').value.trim(), rating: rating, text: document.getElementById('orv-text').value.trim(), lang: 'en', photo: reviewPhoto || undefined };
     if (!payload.name || !payload.text){ msg.textContent = 'Please add your name and a few words.'; return; }
+    var btn = document.getElementById('orv-send'); btn.disabled = true; btn.textContent = 'Sending...';
     try {
       var r = await fetch('/api/reviews', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-      if (r.ok){ msg.innerHTML = '<span style="color:#2e7d32;">Thank you! Your review appears here once it is approved.</span>'; document.getElementById('orv-name').value = ''; document.getElementById('orv-text').value = ''; }
+      if (r.ok){ msg.innerHTML = '<span style="color:#2e7d32;">Thank you! Your review appears here once it is approved.</span>'; document.getElementById('orv-name').value = ''; document.getElementById('orv-text').value = ''; document.getElementById('orv-photo-del').click(); }
       else msg.innerHTML = '<span style="color:#b3261e;">Something went wrong. Try again in a moment.</span>';
     } catch (err){ msg.innerHTML = '<span style="color:#b3261e;">Something went wrong. Try again in a moment.</span>'; }
+    btn.disabled = false; btn.textContent = 'Send review';
   });
 })();
 </script>

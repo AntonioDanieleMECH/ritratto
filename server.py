@@ -31,6 +31,8 @@ Env vars:
 """
 import os
 import re
+import io
+import base64
 import json
 import hmac
 import hashlib
@@ -68,6 +70,9 @@ ORNAMENT_DESIGN_DIR = os.path.join(DATA_DIR, "ornament_designs")
 # Photos from the manual-mockup request box on the keychain page: also on
 # the persistent disk, served by an explicit route below.
 MANUAL_REQ_DIR = os.path.join(DATA_DIR, "manual_requests")
+# Customer photos attached to product reviews (2026-11-29, Antonio):
+# persistent disk like the design files, one downscaled JPEG per review.
+REVIEW_PHOTO_DIR = os.path.join(DATA_DIR, "review_photos")
 _LEGACY_KC_DIR = os.path.join(STATIC_DIR, "keychain_designs")
 PRODUCT_IMG_DIR = os.path.join(STATIC_DIR, "img", "products")
 DB = os.path.join(DATA_DIR, "jobs.db")
@@ -77,6 +82,7 @@ os.makedirs(DESIGN_UPLOAD_DIR, exist_ok=True)
 os.makedirs(KEYCHAIN_DESIGN_DIR, exist_ok=True)
 os.makedirs(ORNAMENT_DESIGN_DIR, exist_ok=True)
 os.makedirs(MANUAL_REQ_DIR, exist_ok=True)
+os.makedirs(REVIEW_PHOTO_DIR, exist_ok=True)
 try:
     if os.path.isdir(_LEGACY_KC_DIR):
         for _fn in os.listdir(_LEGACY_KC_DIR):
@@ -498,6 +504,7 @@ def db():
         "ALTER TABLE products ADD COLUMN story_fr TEXT DEFAULT ''",
         "ALTER TABLE products ADD COLUMN additional_price_cents INTEGER",
         "ALTER TABLE products ADD COLUMN in_works INTEGER DEFAULT 0",
+        "ALTER TABLE reviews ADD COLUMN photo TEXT DEFAULT ''",
     ):
         try:
             conn.execute(ddl)
@@ -3726,7 +3733,7 @@ def stars_html(rating):
 def reviews_section(pid, lang):
     conn = db()
     rows = conn.execute(
-        "SELECT name, rating, text, created FROM reviews "
+        "SELECT name, rating, text, created, photo FROM reviews "
         "WHERE product_id=? AND approved=1 ORDER BY created DESC", (pid,)).fetchall()
     conn.close()
     n = len(rows)
@@ -3735,6 +3742,8 @@ def reviews_section(pid, lang):
         items = "".join(
             '<div class="review"><div class="review-stars">' + stars_html(r["rating"]) +
             '</div><p>' + h(r["text"]) + '</p>' +
+            (('<img src="/review_photos/' + h(r["photo"]) + '" alt="" loading="lazy" '
+              'style="max-width:100%; border-radius:10px; margin:6px 0;">') if r["photo"] else '') +
             '<p class="small muted">\u2014 ' + h(r["name"]) + '</p></div>'
             for r in rows)
         summary = ('<p class="review-avg">' + stars_html(round(avg)) +
@@ -3793,7 +3802,7 @@ def reviews_page():
     track_visit("/reviews.html")
     conn = db()
     rows = conn.execute(
-        "SELECT r.product_id, r.name, r.rating, r.text, r.created, "
+        "SELECT r.product_id, r.name, r.rating, r.text, r.created, r.photo, "
         "p.name as product_name, p.name_fr as product_name_fr "
         "FROM reviews r LEFT JOIN products p ON p.id=r.product_id "
         "WHERE r.approved=1 ORDER BY r.created DESC LIMIT 100").fetchall()
@@ -3802,7 +3811,9 @@ def reviews_page():
         items = "".join(
             '<div class="review"><div class="review-stars">' + stars_html(r["rating"]) + '</div>'
             '<p>' + h(r["text"]) + '</p>'
-            '<p class="small muted">\u2014 ' + h(r["name"]) +
+            + (('<img src="/review_photos/' + h(r["photo"]) + '" alt="" loading="lazy" '
+                'style="max-width:100%; border-radius:10px; margin:6px 0;">') if r["photo"] else '')
+            + '<p class="small muted">\u2014 ' + h(r["name"]) +
             ' · <a href="/product/' + h(r["product_id"]) + '">' +
             h(r["product_name_fr"] if lang == "fr" and r["product_name_fr"] else (r["product_name"] or "")) +
             '</a></p></div>'
@@ -5568,17 +5579,22 @@ def api_reviews_list():
     conn = db()
     if pid:
         rows = conn.execute(
-            "SELECT r.name, r.rating, r.text, r.created, p.name as product_name "
+            "SELECT r.name, r.rating, r.text, r.created, r.photo, p.name as product_name "
             "FROM reviews r LEFT JOIN products p ON p.id=r.product_id "
             "WHERE r.product_id=? AND r.approved=1 ORDER BY r.created DESC LIMIT ?",
             (pid, limit)).fetchall()
     else:
         rows = conn.execute(
-            "SELECT r.product_id, r.name, r.rating, r.text, r.created, p.name as product_name "
+            "SELECT r.product_id, r.name, r.rating, r.text, r.created, r.photo, p.name as product_name "
             "FROM reviews r LEFT JOIN products p ON p.id=r.product_id "
             "WHERE r.approved=1 ORDER BY r.created DESC LIMIT ?", (limit,)).fetchall()
     conn.close()
-    return jsonify({"reviews": [dict(r) for r in rows]})
+    out = []
+    for r in rows:
+        d = dict(r)
+        d["photo"] = ("/review_photos/" + d["photo"]) if d.get("photo") else ""
+        out.append(d)
+    return jsonify({"reviews": out})
 
 
 @app.route("/api/reviews", methods=["POST"])
@@ -5596,14 +5612,36 @@ def api_reviews():
         rating = 5
     if not pid or not name or not text or not get_product(pid):
         return jsonify({"error": t(lang, "review_err")}), 400
+    rid = "rv_" + uuid.uuid4().hex[:10]
+    # Optional photo: the page downscales it client-side (max 1200 px JPEG)
+    # and sends a data URL. Cap the payload, re-encode server-side, keep
+    # one small JPEG per review on the persistent disk (Antonio, 2026-11-29).
+    photo_name = ""
+    raw_photo = data.get("photo") or ""
+    if isinstance(raw_photo, str) and raw_photo.startswith("data:image/") and len(raw_photo) < 2_800_000:
+        try:
+            b64 = raw_photo.split(",", 1)[1]
+            img = Image.open(io.BytesIO(base64.b64decode(b64)))
+            img = img.convert("RGB")
+            img.thumbnail((1200, 1200), Image.LANCZOS)
+            photo_name = rid + ".jpg"
+            img.save(os.path.join(REVIEW_PHOTO_DIR, photo_name), "JPEG", quality=82)
+        except Exception:
+            photo_name = ""
     conn = db()
     conn.execute(
-        "INSERT INTO reviews (id, product_id, name, rating, text, approved, created) "
-        "VALUES (?,?,?,?,?,0,?)",
-        ("rv_" + uuid.uuid4().hex[:10], pid, name, rating, text, now_iso()))
+        "INSERT INTO reviews (id, product_id, name, rating, text, approved, created, photo) "
+        "VALUES (?,?,?,?,?,0,?,?)",
+        (rid, pid, name, rating, text, now_iso(), photo_name))
     conn.commit()
     conn.close()
     return jsonify({"ok": True})
+
+
+@app.route("/review_photos/<path:fname>")
+def review_photo_file(fname):
+    """Serve a customer review photo from the persistent disk."""
+    return send_from_directory(REVIEW_PHOTO_DIR, os.path.basename(fname))
 
 
 @app.route("/api/admin/reviews")
