@@ -754,6 +754,13 @@ function render(ctx, w, h, forPrint){
       g.addColorStop(0, '#79aede'); g.addColorStop(0.35, '#d3e9fa');
       g.addColorStop(0.55, '#a8cff2'); g.addColorStop(1, '#6ea3d8');
       ctx.fillStyle = g;
+    } else if (finish === 'black'){
+      // Same shine for the black (Antonio, 2026-11-30): glossy black with
+      // a bright sheen band, not a flat fill.
+      const g = ctx.createLinearGradient(0, 0, PIECE_W, 0);
+      g.addColorStop(0, '#0b0b0d'); g.addColorStop(0.35, '#4a4a52');
+      g.addColorStop(0.55, '#26262b'); g.addColorStop(1, '#08080a');
+      ctx.fillStyle = g;
     } else ctx.fillStyle = FINISH_FILL[finish];
     ctx.fill(outlinePath);
     ctx.restore();
