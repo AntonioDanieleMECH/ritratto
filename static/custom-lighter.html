@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Custom Holy Lighter Designer - ADN Creations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Fredoka:wght@500;600;700&family=Luckiest+Guy&family=Pacifico&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; margin:0; background:#faf8f4; color:#1c1a17; }
+  header { background:#141210; color:#f3ead8; padding:18px 20px; }
+  header h1 { margin:0; font-size:22px; letter-spacing:.3px; }
+  header p { margin:4px 0 0; font-size:13px; opacity:.85; }
+  .proto { background:#b98a1c; color:#fff; font-size:12px; font-weight:700; padding:3px 8px; border-radius:20px; vertical-align:middle; margin-left:8px;}
+  main { max-width:1060px; margin:0 auto; padding:22px 16px 60px; display:grid; grid-template-columns:340px 1fr; gap:22px; }
+  @media (max-width:820px){ main{ grid-template-columns:1fr; } }
+  /* Examples rail, fixed to the right edge like the keychain page:
+     stained glass versions and classic versions of our ornaments.
+     Tapping one loads it as the design background. */
+  .examples { position:fixed; top:84px; right:6px; bottom:12px; width:106px;
+    overflow-y:auto; z-index:30; background:rgba(255,255,255,.94);
+    border:1px solid #e6dfd2; border-radius:12px; padding:8px; margin:0;
+    box-shadow:0 2px 10px rgba(0,0,0,.08); scrollbar-width:thin; }
+  .examples h2 { font-size:11px; margin:0 0 4px; line-height:1.25; }
+  .examples h3 { font-size:10.5px; margin:10px 0 4px; color:#b98a1c; text-transform:uppercase; letter-spacing:.4px; }
+  .examples h3:first-of-type { margin-top:2px; }
+  .examples p { font-size:11px; margin:6px 0 0; line-height:1.3; color:#555; }
+  .examples figure { margin:0 0 8px; background:#fff; border:1px solid #e6dfd2; border-radius:9px; overflow:hidden; cursor:pointer; }
+  .examples figure:hover { border-color:#b98a1c; }
+  .examples img { width:100%; height:104px; object-fit:contain; background:#fff; display:block;
+    background:repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 0 0/14px 14px; }
+  .examples figcaption { padding:4px 6px; font-size:10.5px; line-height:1.2; font-weight:600; }
+  /* Real finished ornaments, shown (not tap-to-load) so visitors see what
+     this designer can make. Antonio, 2026-11-29. */
+  .showcase { max-width:1060px; margin:0 118px 0 auto; padding:18px 16px 2px; }
+  .showcase h2 { font-size:19px; margin:0 0 4px; }
+  .showcase p { font-size:13.5px; color:#555; margin:0 0 14px; }
+  .showcase .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .showcase figure { margin:0; background:#fff; border:1px solid #e6dfd2; border-radius:10px; overflow:hidden; }
+  .showcase img { width:100%; height:190px; object-fit:contain; background:#fff; display:block; }
+  .showcase figcaption { padding:6px 8px; font-size:12px; font-weight:600; }
+  @media (max-width:480px){ .showcase { margin-right:106px; } .showcase img { height:150px; } }
+  @media (min-width:821px){ .showcase { margin-right:184px; } }
+  main { margin-right:118px; }
+  @media (max-width:480px){
+    .examples { top:118px; width:96px; padding:6px; }
+    .examples img { height:90px; }
+    main { margin-right:106px; }
+  }
+  @media (min-width:821px){
+    .examples { top:96px; right:12px; width:164px; padding:10px; }
+    .examples h2 { font-size:13px; }
+    .examples h3 { font-size:11.5px; }
+    .examples p { font-size:12px; }
+    .examples img { height:154px; }
+    .examples figcaption { padding:6px 8px; font-size:12px; }
+    main { margin-right:184px; }
+  }
+  .card { background:#fff; border:1px solid #e6dfd2; border-radius:14px; padding:18px; box-shadow:0 2px 10px rgba(0,0,0,.04); }
+  .card h2 { margin:0 0 12px; font-size:16px; }
+  .step { font-size:12px; font-weight:700; color:#b98a1c; text-transform:uppercase; letter-spacing:.6px; margin:18px 0 8px; }
+  .step:first-of-type{ margin-top:0; }
+  .seg { display:flex; gap:8px; }
+  .seg button { flex:1; padding:10px 6px; border-radius:10px; border:1.5px solid #d8cfba; background:#fff; font-size:14px; font-weight:600; cursor:pointer; }
+  .seg button.active { border-color:#b98a1c; background:#fbf3df; }
+  .seg small { display:block; font-weight:400; color:#777; font-size:11px; margin-top:2px; }
+  .toolrow { display:flex; flex-wrap:wrap; gap:8px; }
+  .toolrow button { padding:9px 12px; border-radius:10px; border:1.5px solid #d8cfba; background:#fff; font-size:14px; font-weight:600; cursor:pointer; }
+  .toolrow button:hover { border-color:#b98a1c; }
+  input[type=range]{ width:100%; accent-color:#b98a1c; }
+  input[type=text], select { font-size:14px; padding:9px 10px; border:1.5px solid #d8cfba; border-radius:10px; }
+  input[type=color]{ width:46px; height:38px; border:1.5px solid #d8cfba; border-radius:10px; background:#fff; padding:2px; }
+  .btn { display:block; width:100%; padding:12px; margin-top:10px; border:none; border-radius:10px; background:#141210; color:#f3ead8; font-size:14px; font-weight:700; cursor:pointer; }
+  .btn.secondary { background:#fff; color:#141210; border:1.5px solid #d8cfba; }
+  .btn:disabled { opacity:.4; cursor:default; }
+  #status { font-size:13px; color:#555; min-height:20px; margin-top:10px; line-height:1.45; }
+  #stageWrap { text-align:center; position:relative; }
+  /* Floating quick editor: appears on the bauble when an item is selected,
+     so its settings are right there (Antonio, 2026-11-29). */
+  #floatPanel { position:absolute; left:50%; transform:translateX(-50%); bottom:12px; width:min(440px, 94%); max-height:52%; overflow-y:auto; background:rgba(255,255,255,.97); border:1.5px solid #b98a1c; border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.18); padding:10px 12px; display:none; z-index:5; text-align:left; }
+  #floatPanel.open { display:block; }
+  #floatPanel .fp-row { display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap; }
+  #floatPanel .fp-row:first-child { margin-top:0; }
+  #floatPanel input[type=text] { flex:1; min-width:110px; padding:8px 10px; border:1.5px solid #d8cfba; border-radius:8px; font-size:15px; }
+  #floatPanel select { padding:8px 4px; border:1.5px solid #d8cfba; border-radius:8px; max-width:130px; }
+  #floatPanel input[type=color] { width:42px; height:36px; border:1.5px solid #d8cfba; border-radius:8px; padding:2px; background:#fff; cursor:pointer; }
+  #floatPanel label { font-size:12px; color:#555; display:flex; align-items:center; gap:6px; flex:1; min-width:100px; }
+  #floatPanel input[type=range] { flex:1; }
+  #floatPanel button { padding:7px 11px; border-radius:8px; border:1.5px solid #d8cfba; background:#fff; font-weight:600; cursor:pointer; font-size:12.5px; }
+  #floatPanel #fpDone { background:#b98a1c; color:#fff; border-color:#b98a1c; }
+  #floatPanel .fp-note { font-size:11.5px; color:#777; }
+  #fpGrip { display:flex; align-items:center; gap:8px; font-size:11px; color:#999; padding:1px 0 5px; user-select:none; letter-spacing:.4px; }
+  #fpGripDrag { flex:1; text-align:center; cursor:grab; touch-action:none; }
+  #fpGripDrag:active { cursor:grabbing; }
+  #fpMin { padding:2px 10px !important; font-size:14px !important; line-height:1.2; }
+  #floatPanel.min .fp-row { display:none !important; }
+  #floatPanel.min { width:auto; min-width:170px; }
+  .pal { display:flex; gap:5px; flex-wrap:wrap; align-items:center; }
+  .pal-dot { width:22px; height:22px; border-radius:50%; border:2px solid #d8cfba; cursor:pointer; padding:0; }
+  #stage { max-width:100%; height:auto; touch-action:none; cursor:grab;
+    background: repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 0 0/22px 22px;
+    border-radius:10px; border:1px solid #e6dfd2; }
+  #stage:active { cursor:grabbing; }
+  /* Antonio, 2026-11-29: the bauble follows as you scroll the controls,
+     so text edits stay visible while you make them. */
+  @media (min-width:821px){
+    #stageWrap { position:sticky; top:84px; align-self:start; }
+    #stage { max-height:calc(100vh - 240px); }
+  }
+  /* Mobile layout (Antonio, 2026-11-29): the bauble comes FIRST and stays
+     pinned at the top while the controls scroll under it, so the design is
+     never hidden below the panel. */
+  @media (max-width:820px){
+    main { display:flex; flex-direction:column; }
+    #stageWrap { order:-1; position:sticky; top:8px; z-index:25; }
+    #stage { max-height:44vh; }
+  }
+  .showcase.bottom { padding:12px 16px 54px; }
+  .hint { font-size:12.5px; color:#777; line-height:1.5; margin-top:12px; text-align:left; }
+  #hintBox .sm-less { display:none; }
+  #hintBox[open ] .sm-less { display:inline; }
+  #hintBox[open ] .sm-more { display:none; }
+  /* Desktop: no dropdown at all, the instructions just show (Antonio,
+     2026-11-29). The script opens the box on wide screens; hiding the
+     summary line makes it look exactly like the old plain paragraph. */
+  @media (min-width: 821px){ #hintBox summary { display:none; } }
+  .swatches { display:flex; gap:7px; flex-wrap:wrap; }
+  .swatches button { width:30px; height:30px; border-radius:50%; border:2px solid #d8cfba; cursor:pointer; padding:0; }
+  .swatches button.active { border-color:#b98a1c; box-shadow:0 0 0 2px #fbf3df; }
+  #layerPanel { display:none; border-top:1px dashed #ddd; margin-top:14px; padding-top:12px; }
+  .spin { display:inline-block; width:14px; height:14px; border:2px solid #ccc; border-top-color:#b98a1c; border-radius:50%; animation:s 0.8s linear infinite; vertical-align:-2px; }
+  @keyframes s { to { transform:rotate(360deg); } }
+
+  /* Mobile: no side rail. The examples move to the end of the page in a
+     two-column grid and the designer uses the full width (Antonio, 2026-11-29). */
+  @media (max-width:820px){
+    .examples { position:static; width:auto; max-height:none; overflow:visible; margin:22px 12px 36px; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .examples h2, .examples h3, .examples p { grid-column:1 / -1; }
+    .examples figure { margin:0; }
+    .examples img { height:150px; }
+    main { margin-right:0; }
+    .showcase { margin:0 auto; }
+  }
+</style>
+</head>
+<body>
+<header class="header-inner">
+  <h1>Custom Holy Lighter <span class="proto">BETA</span></h1>
+  <p>ADN Creations - design your own Zippo-style holy lighter, on our real template. Full-colour UV print, or laser engraved.</p>
+  <p style="margin-top:8px; font-size:12.5px;">Beta feature: a person checks every design before it is made. Short link: <strong>adncreations.ca/cl</strong></p>
+  <p style="margin-top:12px;"><a href="/shop.html" style="display:inline-block; background:#b98a1c; color:#fff; font-weight:700; font-size:14px; padding:10px 18px; border-radius:9px; text-decoration:none;">See all our products</a></p>
+</header>
+
+<section class="showcase">
+  <h2>Real lighters, finished in our workshop</h2>
+  <p>These are our engraved saint editions. Yours starts on this page: pick UV print in full colour or laser engraving, choose chrome, blue or black, add your photo, words or symbols, and we make it for you.</p>
+  <div class="grid">
+    <figure><img src="/img/products/lighter-religious-crucifix.jpg" alt="Holy lighter engraved with the Crucifix" loading="lazy"><figcaption>Crucifix, laser engraved</figcaption></figure>
+    <figure><img src="/img/products/lighter-religious-mary.jpg" alt="Holy lighter engraved with the Virgin Mary" loading="lazy"><figcaption>Virgin Mary, laser engraved</figcaption></figure>
+    <figure><img src="/img/products/lighter-religious-carlo.jpg" alt="Holy lighter engraved with Carlo Acutis" loading="lazy"><figcaption>Carlo Acutis, laser engraved</figcaption></figure>
+    <figure><img src="/img/products/lighter-religious-joseph.jpg" alt="Holy lighter engraved with Saint Joseph" loading="lazy"><figcaption>Saint Joseph, laser engraved</figcaption></figure>
+    <figure><img src="/img/products/custom-lighter-jdm.jpg" alt="Custom engraved chrome lighter" loading="lazy"><figcaption>Custom engraving, chrome</figcaption></figure>
+    <figure><img src="/img/products/custom-lighter-stogies.jpg" alt="Custom engraved lighter in its gift case" loading="lazy"><figcaption>Custom engraving, gift case</figcaption></figure>
+  </div>
+</section>
+
+<main>
+  <section class="card">
+    <details style="background:#fdfbf7; border:1px solid #e6dfd2; border-radius:10px; padding:10px 12px; font-size:12px; color:#555; line-height:1.55;">
+      <summary style="cursor:pointer; font-size:12.5px; color:#333;"><strong>Privacy:</strong> your draft auto-saves on our server so you can reopen it. <span style="text-decoration:underline;">Details</span></summary>
+      <div style="margin-top:8px;">
+      <strong>Vie privée :</strong> pendant que vous créez, votre brouillon, y compris les photos que vous ajoutez, est enregistré automatiquement sur notre serveur. Nous le conservons pour rouvrir votre design, fabriquer votre briquet et le retrouver si vous le perdez. Les brouillons sont gardés 12 mois; un design commandé est gardé avec sa commande. Pour voir ou faire supprimer votre design, écrivez-nous par la boîte de messages sur notre <a href="/contact.html">page Contact</a>.<br>
+      <strong>Privacy:</strong> while you design, your draft, including any photos you add, is automatically saved on our server. We keep it to reopen your design, to make your lighter, and to find it again if you lose it. Drafts are kept for 12 months; an ordered design is kept with its order. To see or delete your design, send us a note through the message box on our <a href="/contact.html">Contact page</a>.
+      </div>
+    </details>
+    <div class="step">1. How we make it, and the finish</div>
+    <div class="seg">
+      <button id="mPrint" class="active">UV print<small>Your design in full colour - $29.99</small></button>
+      <button id="mEngrave">Laser engraved<small>Engraved like our saint editions - $24.99</small></button>
+    </div>
+    <div style="margin-top:12px; font-size:13px; color:#555;">Lighter finish:</div>
+    <div class="seg" style="margin-top:6px;" id="finSeg">
+      <button data-fin="chrome" class="active">Chrome</button>
+      <button data-fin="blue">Blue</button>
+      <button data-fin="black">Black</button>
+    </div>
+    <div style="margin-top:10px; font-size:13px; color:#555; background:#fbf3df; border:1px solid #e6dfd2; border-radius:10px; padding:9px 12px;">
+      <strong style="color:#141210;">Same design, better price:</strong>
+      1-3: print $29.99 / engraved $24.99 each &nbsp;·&nbsp; 4-9: $26.99 / $22.49 each &nbsp;·&nbsp; 10-19: $23.99 / $19.99 each &nbsp;·&nbsp; 20 or more: <a href="/contact.html">contact us</a> for a batch price.
+    </div>
+    <label style="display:flex; gap:9px; align-items:flex-start; margin-top:12px; cursor:pointer; font-size:14px;">
+      <input type="checkbox" id="backToggle" style="width:18px; height:18px; margin-top:1px; accent-color:#b98a1c;">
+      <span><strong>Add a design on the back</strong> (+$5.00)<br>
+      <small style="color:#777;">Design the other side of the lighter too, not just the front.</small></span>
+    </label>
+    <div class="seg" id="sideSwitch" style="display:none; margin-top:10px;">
+      <button id="sideFront" class="active">Designing: Front</button>
+      <button id="sideBack">Designing: Back</button>
+    </div>
+    <p id="engraveNote" style="display:none; font-size:12.5px; color:#777; margin:10px 0 0;">Engraving turns your design into lines and shading cut into the metal: bold shapes and words read best. Photos are engraved as a shaded picture.</p>
+    <div class="step">2. Add to your lighter</div>
+    <div class="toolrow">
+      <button id="addPhoto">+ Photo</button>
+      <button id="addText">+ Text</button>
+      <button id="drawBtn">Draw</button>
+      <button id="undoBtn">Undo</button>
+      <button id="redoBtn">Redo</button>
+      <button id="clearBtn">Clear</button>
+    </div>
+    <div id="drawCtl" style="display:none; margin-top:10px; align-items:center; gap:8px;">
+      <span style="font-size:13px;">Brush</span>
+      <input type="color" id="drawColor" value="#b3261e">
+      <input type="range" id="drawSize" min="1" max="24" step="0.5" value="3" style="flex:1;" title="Brush thickness">
+      <span style="font-size:12px; color:#777;">Draw on the lighter with your mouse or finger. Tap Draw again to stop.</span>
+    </div>
+    <input type="file" id="file" accept="image/*" style="display:none">
+    <div style="margin-top:10px; font-size:13px; color:#555;">Shapes:</div>
+    <div class="toolrow" style="margin-top:6px;">
+      <button data-shape="star">Star</button>
+      <button data-shape="heart">Heart</button>
+      <button data-shape="snowflake">Snowflake</button>
+      <button data-shape="cross">Cross</button>
+      <button data-shape="circle">Circle</button>
+    </div>
+
+    <div style="margin-top:14px; font-size:13px; color:#555;">Background colour (printed behind your design):</div>
+    <div class="swatches" id="bgSwatches" style="margin-top:6px;">
+      <button data-bg="" style="background:repeating-conic-gradient(#ddd 0% 25%, #fff 0% 50%) 0 0/10px 10px;" title="None (clear)"></button>
+      <button data-bg="#ffffff" style="background:#ffffff;"></button>
+      <button data-bg="#fdf6e3" style="background:#fdf6e3;"></button>
+      <button data-bg="#b3261e" style="background:#b3261e;"></button>
+      <button data-bg="#1d4e89" style="background:#1d4e89;"></button>
+      <button data-bg="#14532d" style="background:#14532d;"></button>
+      <button data-bg="#141210" style="background:#141210;"></button>
+      <input type="color" id="bgCustom" value="#f3ead8" title="Custom colour">
+    </div>
+    <button class="btn secondary" id="bgPhotoBtn">Use a photo as the background</button>
+    <input type="file" id="bgFile" accept="image/*" style="display:none">
+    <div id="layerPanel">
+      <div class="step" style="margin-top:0;">Selected item</div>
+      <div id="textCtl" style="display:none;">
+        <input type="text" id="txtVal" maxlength="60" style="width:100%;" placeholder="Your text">
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <select id="txtFont" style="flex:1;">
+            <option value="'Baloo 2', sans-serif">Bubble</option>
+            <option value="'Fredoka', sans-serif">Rounded bubble</option>
+            <option value="'Luckiest Guy', sans-serif">Chunky</option>
+            <option value="'Pacifico', cursive">Script</option>
+            <option value="'Cinzel', Georgia, serif">Elegant</option>
+            <option value="Georgia, serif">Classic serif</option>
+            <option value="'Segoe Script', 'Brush Script MT', cursive">Handwritten</option>
+            <option value="Arial, sans-serif">Clean sans</option>
+            <option value="'Arial Black', Arial, sans-serif">Bold</option>
+          </select>
+          <input type="color" id="txtColor" value="#141210">
+        </div>
+        <div class="pal" data-pal="txtColor" style="margin-top:8px;"></div>
+        <div style="font-size:13px; margin-top:8px;">Curve the writing
+          <input type="range" id="txtCurve" min="-100" max="100" value="0">
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; margin-top:8px; font-size:13px;">
+          <span>Outline</span>
+          <input type="color" id="txtOutline" value="#141210">
+          <input type="range" id="txtOutlineW" min="0" max="3" step="0.1" value="0" style="flex:1;" title="Outline thickness">
+        </div>
+        <div class="pal" data-pal="txtOutline" style="margin-top:6px;"></div>
+      </div>
+      <div id="shapeCtl" style="display:none; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span style="font-size:13px;">Colour</span> <input type="color" id="shapeColor" value="#b98a1c">
+        <span id="shapeWidthCtl" style="font-size:13px; display:none;">Brush width <input type="range" id="shapeWidth" min="0.5" max="24" step="0.5" value="3"></span>
+        <div class="pal" data-pal="shapeColor" style="margin-top:6px;"></div>
+        <div id="shapeFillCtl" style="font-size:13px; display:none; align-items:center; gap:8px; flex-basis:100%; margin-top:6px;">
+          <label><input type="checkbox" id="shapeFill" checked> Fill</label>
+          <span>Outline</span> <input type="color" id="shapeOutline" value="#141210">
+          <input type="range" id="shapeOutlineW" min="0" max="6" step="0.25" value="0" style="flex:1;" title="Outline thickness">
+        </div>
+        <div class="pal" data-pal="shapeOutline" style="margin-top:6px; flex-basis:100%;"></div>
+      </div>
+      <div style="font-size:13px; margin-top:10px;">Size
+        <input type="range" id="lyrSize" min="10" max="200" value="100">
+      </div>
+      <div style="font-size:13px;">Rotation
+        <input type="range" id="lyrRot" min="-180" max="180" value="0">
+      </div>
+      <div class="toolrow" style="margin-top:8px;">
+        <button id="lyrUp">Bring forward</button>
+        <button id="lyrDown">Send back</button>
+        <button id="lyrDup">Duplicate</button>
+        <button id="lyrDel">Delete</button>
+      </div>
+      <button class="btn secondary" id="photoAdj" style="display:none;">Adjust photo inside its frame</button>
+      <p style="font-size:12px; color:#777; margin:6px 0 0;" id="photoAdjHint"></p>
+      <div id="photoShapeRow" style="display:none; font-size:13px; margin-top:8px;">Frame shape
+        <select id="pShape">
+          <option value="rect">Rectangle</option>
+          <option value="circle">Circle</option>
+          <option value="heart">Heart</option>
+          <option value="star">Star</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="status">Add a photo, text or a shape to start. Drag items to move them.</div>
+
+    <div class="step">3. Save your design</div>
+    <button class="btn secondary" id="saveBtn">Save project</button>
+    <p style="font-size:12.5px; color:#777; margin:6px 0 0;" id="saveInfo">Your draft auto-saves to our server as you work, and your code will appear here. Save project pins the final full-quality version.</p>
+
+    <div class="step">4. Quantity and order</div>
+    <div style="display:flex; justify-content:space-between; font-size:14px;"><span>Quantity</span>
+      <select id="qtySel">
+        <option value="1" selected>1</option><option value="2">2</option><option value="3">3</option>
+        <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+        <option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
+        <option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option>
+        <option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option>
+      </select></div>
+    <div id="priceLine" style="font-size:14px; margin-top:6px;">$29.99 each, <b>total $29.99 CAD</b> for 1</div>
+    <button class="btn" id="addCart" style="background:#A67C2E; font-size:16px;">Add to cart</button>
+    <p style="font-size:12.5px; color:#777; margin:8px 0 0;">Then check out from the cart, like any other order. We make them once your order is placed. <strong style="color:#8a6d1a;">A real person checks every design before we print it.</strong></p>
+    <button class="btn secondary" id="dlBtn">Download my design (PNG)</button>
+
+    <div class="step" style="margin-top:26px;">My designs</div>
+    <button id="newDesignBtn" type="button" style="width:100%; padding:10px; font-size:14px; font-weight:600;">+ New design</button>
+    <div id="designThumbs" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"></div>
+    <p style="font-size:12px; color:#777; margin:6px 0 0;">Your last 5 designs stay here, in the order you made them. Start a new one whenever you like, then tap any thumbnail to go back to an earlier design. Nothing gets deleted.</p>
+  </section>
+
+  <section class="card" id="stageWrap">
+    <canvas id="stage" width="780" height="1150"></canvas>
+    <details id="hintBox">
+      <summary style="font-size:12.5px; color:#777; cursor:pointer; margin-top:12px; text-align:left;">Instructions <span class="sm-more" style="color:#8a6d1a; text-decoration:underline;">See more</span><span class="sm-less" style="color:#8a6d1a; text-decoration:underline;">See less</span></summary>
+      <p class="hint" style="margin-top:6px;">This is the face of the lighter we print and engrave (about 39 x 57 mm). The line across the top third is the lid seam: your design prints right across it. Drag an item to move it, drag the gold corner to resize, the top handle to rotate, and use the Delete button in the edit box (or the Delete key) to remove the selected item. On a photo, use "Adjust photo inside its frame" to pan and zoom the picture itself.</p>
+    </details>
+    <div id="floatPanel">
+      <div id="fpGrip"><span id="fpGripDrag" title="Drag to move this panel">⠿ drag to move</span><button type="button" id="fpMin" title="Minimize">–</button></div>
+      <div class="fp-row fp-textonly">
+        <input type="text" id="fpText" maxlength="60" placeholder="Your text">
+        <select id="fpFont"></select>
+      </div>
+      <div class="fp-row fp-colorrow">
+        <input type="color" id="fpColor" value="#141210">
+        <div class="pal" id="fpPal"></div>
+      </div>
+      <div class="fp-row fp-textonly">
+        <span class="fp-note">Outline</span>
+        <input type="color" id="fpOutline" value="#141210">
+        <label>Thickness <input type="range" id="fpOutlineW" min="0" max="3" step="0.1" value="0"></label>
+        <div class="pal" id="fpOutlinePal" style="flex-basis:100%;"></div>
+      </div>
+      <div class="fp-row fp-shaperow" style="display:none;">
+        <label id="fpFillCtl" style="flex:0;"><input type="checkbox" id="fpFill" checked> Fill</label>
+        <span class="fp-note">Outline</span>
+        <input type="color" id="fpShOutline" value="#141210">
+        <label>Thickness <input type="range" id="fpShOutlineW" min="0" max="6" step="0.25" value="0"></label>
+        <div class="pal" id="fpShOutlinePal" style="flex-basis:100%;"></div>
+      </div>
+      <div class="fp-row">
+        <label>Size <input type="range" id="fpSize" min="10" max="200" value="100"></label>
+        <label>Turn <input type="range" id="fpRot" min="-180" max="180" value="0"></label>
+        <label class="fp-textonly">Curve <input type="range" id="fpCurve" min="-100" max="100" value="0"></label>
+        <label class="fp-strokerow" style="display:none;">Brush width <input type="range" id="fpWidth" min="0.5" max="24" step="0.5" value="3"></label>
+      </div>
+      <div class="fp-row">
+        <span class="fp-note">Align:</span>
+        <button type="button" data-al="c">Centre</button>
+        <button type="button" data-al="h">Centre ↔</button>
+        <button type="button" data-al="v">Centre ↕</button>
+        <button type="button" data-al="l">Left edge</button>
+        <button type="button" data-al="r">Right edge</button>
+        <button type="button" data-al="t">Top</button>
+        <button type="button" data-al="b">Bottom</button>
+      </div>
+      <div class="fp-row">
+        <button type="button" id="fpDel">Delete</button>
+        <button type="button" id="fpDone">Done</button>
+        <span class="fp-note">Double-click your words on the lighter to type.</span>
+      </div>
+      <div class="fp-row fp-photorow" style="display:none;">
+        <label style="font-size:13px;">Frame <select id="fpShape">
+          <option value="rect">Rectangle</option>
+          <option value="circle">Circle</option>
+          <option value="heart">Heart</option>
+          <option value="star">Star</option>
+        </select></label>
+      </div>
+      <div class="fp-row" id="fpWarn" style="display:none; color:#b3261e; font-size:12.5px; font-weight:600;"></div>
+    </div>
+  </section>
+</main>
+
+<section class="showcase bottom">
+  <h2>Real lighters, finished in our workshop</h2>
+  <p>These are our engraved saint editions. Yours starts on this page: pick UV print in full colour or laser engraving, choose chrome, blue or black, add your photo, words or symbols, and we make it for you.</p>
+  <div class="grid">
+    <figure><img src="/img/products/lighter-religious-crucifix.jpg" alt="Holy lighter engraved with the Crucifix" loading="lazy"><figcaption>Crucifix, laser engraved</figcaption></figure>
+    <figure><img src="/img/products/lighter-religious-mary.jpg" alt="Holy lighter engraved with the Virgin Mary" loading="lazy"><figcaption>Virgin Mary, laser engraved</figcaption></figure>
+    <figure><img src="/img/products/lighter-religious-carlo.jpg" alt="Holy lighter engraved with Carlo Acutis" loading="lazy"><figcaption>Carlo Acutis, laser engraved</figcaption></figure>
+    <figure><img src="/img/products/lighter-religious-joseph.jpg" alt="Holy lighter engraved with Saint Joseph" loading="lazy"><figcaption>Saint Joseph, laser engraved</figcaption></figure>
+    <figure><img src="/img/products/custom-lighter-jdm.jpg" alt="Custom engraved chrome lighter" loading="lazy"><figcaption>Custom engraving, chrome</figcaption></figure>
+    <figure><img src="/img/products/custom-lighter-stogies.jpg" alt="Custom engraved lighter in its gift case" loading="lazy"><figcaption>Custom engraving, gift case</figcaption></figure>
+  </div>
+</section>
+
+<aside class="examples">
+  <h2>Our lighters</h2>
+  <h3>Start from a design</h3>
+  <div id="tplRail"></div>
+  <p>These open as a project: every part can be moved and edited. Tap the photo spot, then Add a photo, to drop yours in.</p>
+  <p>Tap one to start from it: it becomes your background, then add your own text and touches.</p>
+</aside>
+
+<section class="showcase bottom" id="reviewsSection" style="padding-top:0;">
+  <style>
+    #reviewsCard { background:#fff; border:1px solid #e6dfd2; border-radius:16px; padding:24px 22px; box-shadow:0 2px 14px rgba(60,45,10,.06); }
+    #reviewsCard h2 { margin:0 0 2px; }
+    .rv-card { background:#fbf7ec; border:1px solid #eee3c8; border-radius:12px; padding:14px; margin:0; }
+    .rv-card img { width:100%; max-height:250px; object-fit:cover; border-radius:9px; display:block; margin:8px 0 4px; }
+    #ornReviewForm { background:#fbf7ec; border:1px solid #eee3c8; border-radius:12px; padding:18px; margin-top:20px; }
+    #ornReviewForm label { display:block; font-size:13px; font-weight:600; color:#5c4a1f; margin:12px 0 5px; }
+    #ornReviewForm label:first-child { margin-top:0; }
+    #ornReviewForm input[type="text"], #ornReviewForm textarea { width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid #d8cba6; border-radius:9px; font:inherit; font-size:14.5px; background:#fff; }
+    #ornReviewForm textarea { min-height:92px; resize:vertical; }
+    #ornReviewForm input[type="text"]:focus, #ornReviewForm textarea:focus { outline:2px solid #b98a1c; outline-offset:0; border-color:#b98a1c; }
+    .rv-stars { display:flex; gap:2px; }
+    .rv-stars button { background:none; border:none; font-size:27px; line-height:1; cursor:pointer; color:#d8cba6; padding:0 1px; }
+    .rv-stars button.on { color:#b98a1c; }
+    .rv-photo-btn { display:inline-block; padding:9px 14px; border:1.5px dashed #b98a1c; border-radius:9px; color:#8a6d1a; font-size:13.5px; font-weight:600; cursor:pointer; background:#fff; }
+    #orv-send { margin-top:16px; background:#A67C2E; color:#fff; border:none; padding:12px 26px; border-radius:10px; font-size:15px; font-weight:700; cursor:pointer; width:100%; }
+    #orv-send:hover { background:#8f6a26; }
+  </style>
+  <div id="reviewsCard">
+    <h2>Reviews</h2>
+    <p id="reviewsAvg" style="color:#333; margin:0 0 12px;"></p>
+    <div id="reviewsList" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));"></div>
+    <p id="reviewsEmpty" style="color:#555;">No reviews yet for the custom lighter. If you made one, be the first to tell us how it came out.</p>
+    <p style="margin:14px 0 0;"><a href="/reviews.html">See all our reviews</a></p>
+    <form id="ornReviewForm">
+      <div style="font-size:16px; font-weight:700; color:#141210;">Leave a review</div>
+      <label for="orv-name">Your name</label>
+      <input type="text" id="orv-name" maxlength="80" required>
+      <label>Rating</label>
+      <div class="rv-stars" id="orv-stars">
+        <button type="button" data-v="1">★</button><button type="button" data-v="2">★</button><button type="button" data-v="3">★</button><button type="button" data-v="4">★</button><button type="button" data-v="5" class="on">★</button>
+      </div>
+      <label for="orv-text">Your review</label>
+      <textarea id="orv-text" maxlength="2000" required placeholder="How did your lighter come out?"></textarea>
+      <label>Photo of your lighter (optional)</label>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <label class="rv-photo-btn" for="orv-photo">+ Add a photo</label>
+        <input type="file" id="orv-photo" accept="image/*" style="display:none;">
+        <span id="orv-photo-wrap" style="display:none; align-items:center; gap:8px;">
+          <img id="orv-photo-prev" alt="" style="width:52px; height:52px; object-fit:cover; border-radius:8px; border:1px solid #d8cba6;">
+          <button type="button" id="orv-photo-del" style="background:none; border:none; color:#b3261e; font-size:13px; cursor:pointer; padding:0;">Remove</button>
+        </span>
+      </div>
+      <button id="orv-send" type="submit">Send review</button>
+      <div id="orv-msg" style="margin-top:10px; font-size:14px;"></div>
+    </form>
+  </div>
+</section>
+<script>
+(function(){
+  function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function stars(r){ var s = ''; for (var i = 0; i < 5; i++) s += i < r ? '★' : '☆'; return s; }
+  fetch('/api/reviews?product_id=lighter-custom&limit=20').then(function(r){ return r.json(); }).then(function(j){
+    var rows = j.reviews || [];
+    if (!rows.length) return;
+    document.getElementById('reviewsEmpty').style.display = 'none';
+    var avg = rows.reduce(function(a, r){ return a + r.rating; }, 0) / rows.length;
+    document.getElementById('reviewsAvg').innerHTML = '<span style="color:#b98a1c; font-size:18px;">' + stars(Math.round(avg)) + '</span> <b>' + avg.toFixed(1) + ' / 5</b> <span style="color:#777;">from ' + rows.length + (rows.length === 1 ? ' review' : ' reviews') + '</span>';
+    document.getElementById('reviewsList').innerHTML = rows.map(function(r){
+      return '<figure class="rv-card"><div style="color:#b98a1c; font-size:15px;">' + stars(r.rating) + '</div>' +
+        (r.photo ? '<img src="' + esc(r.photo) + '" alt="Customer photo" loading="lazy">' : '') +
+        '<p style="color:#333; font-size:14.5px; margin:6px 0;">' + esc(r.text) + '</p>' +
+        '<figcaption style="font-size:12.5px; color:#777;">— ' + esc(r.name) + (r.created ? ' · ' + esc(String(r.created).slice(0, 10)) : '') + '</figcaption></figure>';
+    }).join('');
+  }).catch(function(){});
+  var rating = 5, reviewPhoto = '';
+  var starBtns = document.querySelectorAll('#orv-stars button');
+  function paintStars(){ starBtns.forEach(function(b){ b.classList.toggle('on', parseInt(b.dataset.v, 10) <= rating); }); }
+  starBtns.forEach(function(b){ b.addEventListener('click', function(){ rating = parseInt(b.dataset.v, 10); paintStars(); }); });
+  paintStars();
+  document.getElementById('orv-photo').addEventListener('change', function(){
+    var f = this.files[0]; if (!f) return;
+    fileToDataURL(f, function(img, url){
+      reviewPhoto = url;
+      document.getElementById('orv-photo-prev').src = url;
+      document.getElementById('orv-photo-wrap').style.display = 'inline-flex';
+    });
+    this.value = '';
+  });
+  document.getElementById('orv-photo-del').addEventListener('click', function(){
+    reviewPhoto = '';
+    document.getElementById('orv-photo-wrap').style.display = 'none';
+  });
+  document.getElementById('ornReviewForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var msg = document.getElementById('orv-msg');
+    var payload = { product_id: 'lighter-custom', name: document.getElementById('orv-name').value.trim(), rating: rating, text: document.getElementById('orv-text').value.trim(), lang: 'en', photo: reviewPhoto || undefined };
+    if (!payload.name || !payload.text){ msg.textContent = 'Please add your name and a few words.'; return; }
+    var btn = document.getElementById('orv-send'); btn.disabled = true; btn.textContent = 'Sending...';
+    try {
+      var r = await fetch('/api/reviews', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      if (r.ok){ msg.innerHTML = '<span style="color:#2e7d32;">Thank you! Your review appears here once it is approved.</span>'; document.getElementById('orv-name').value = ''; document.getElementById('orv-text').value = ''; document.getElementById('orv-photo-del').click(); }
+      else msg.innerHTML = '<span style="color:#b3261e;">Something went wrong. Try again in a moment.</span>';
+    } catch (err){ msg.innerHTML = '<span style="color:#b3261e;">Something went wrong. Try again in a moment.</span>'; }
+    btn.disabled = false; btn.textContent = 'Send review';
+  });
+})();
+</script>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+// ---- geometry: Zippo-style lighter face, 39 x 57.5 mm ----
+// Piece coords in mm: 39 wide x 57.5 high. Centre (19.5, 28.75). The lid
+// seam sits 19 mm from the top; the design prints right across it.
+const PIECE_W = 39, PIECE_H = 57.5, CX = 19.5, CY = 28.75;
+const HW = 17.5, HH = 26.5; // usable half-extents for the align buttons
+const SEAM_Y = 19;
+const OUTLINE = "M4.5 0.6 L34.5 0.6 Q38.4 0.6 38.4 4.5 L38.4 53 Q38.4 56.9 34.5 56.9 L4.5 56.9 Q0.6 56.9 0.6 53 L0.6 4.5 Q0.6 0.6 4.5 0.6 Z";
+const outlinePath = new Path2D(OUTLINE);
+
+const stage = $('stage'), sctx = stage.getContext('2d');
+const VIEW_SCALE = 20; // canvas px per mm (780 x 1150)
+
+let method = 'print';              // 'print' (UV, full colour) | 'engrave' (laser)
+let finish = 'chrome';             // 'chrome' | 'blue' | 'black' (rides in the cart color field, pool stock)
+let bgColor = '';                  // '' = none
+let bgPhoto = null;                // {img, src}
+let drawMode = false, drawing = null;
+let backEnabled = false;           // +$5 back design (either method)
+let side = 'front';                // which side is being edited
+let sideStash = { front: null, back: null };
+const FINISH_FILL = { chrome: '#d8d8dc', blue: '#20508c', black: '#17171a' };
+const BACK_CENTS = 500;
+let layers = [];                   // bottom -> top
+let selected = -1;
+let history = [];
+let adjustPhoto = false;
+
+const PRICES = { print: 2999, engrave: 2499 };
+function unitCents(){
+  // Same-design staircase, matching the server: 4-9 units -10%, 10-19 -20%.
+  const q = parseInt($('qtySel').value, 10) || 1;
+  let base = PRICES[method];
+  if (q >= 10) base = Math.round(base * 0.8); else if (q >= 4) base = Math.round(base * 0.9);
+  return base + (backEnabled ? BACK_CENTS : 0);
+}
+function setStatus(t){ $('status').innerHTML = t; }
+
+// ---- image loading / storage prep ----
+function fileToDataURL(file, cb){
+  const rd = new FileReader();
+  rd.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      // downscale for storage sanity, keep format (alpha survives as PNG)
+      const MAX = 1400;
+      let w = img.naturalWidth, h = img.naturalHeight;
+      if (Math.max(w, h) > MAX){ const k = MAX / Math.max(w, h); w = Math.round(w * k); h = Math.round(h * k); }
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      const url = c.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.88);
+      const img2 = new Image();
+      img2.onload = () => cb(img2, url);
+      img2.src = url;
+    };
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(file);
+}
+function loadImg(src){ return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
+
+// ---- layer factories ----
+function addImageLayer(img, src){
+  const ar = img.naturalHeight / img.naturalWidth;
+  const w = 30, h = Math.min(44, w * ar);
+  layers.push({ kind:'photo', img, src, x:0, y:0, w, h: Math.max(14, h), rot:0, zoom:1, ox:0, oy:0 });
+  selected = layers.length - 1; afterChange('Photo added. Drag to move, gold corner to resize.');
+}
+function addTextLayer(){
+  layers.push({ kind:'text', text:'Your text', font:"'Baloo 2', sans-serif", size:6.5, color:'#141210', curve:0, outline:'', outlineW:0.5, x:0, y:10, rot:0 });
+  selected = layers.length - 1; afterChange('Text added. Edit it in the panel on the left.');
+}
+function addShapeLayer(shape){
+  layers.push({ kind:'shape', shape, color:'#b98a1c', size:12, x:0, y:-8, rot:0 });
+  selected = layers.length - 1; afterChange('Shape added.');
+}
+
+// ---- drawing ----
+function drawShapePath(ctx, shape, s){
+  ctx.beginPath();
+  if (shape === 'circle'){ ctx.arc(0, 0, s/2, 0, Math.PI*2); }
+  else if (shape === 'heart'){
+    ctx.moveTo(0, s*0.42);
+    ctx.bezierCurveTo(-s*0.62, s*0.02, -s*0.34, -s*0.5, 0, -s*0.18);
+    ctx.bezierCurveTo(s*0.34, -s*0.5, s*0.62, s*0.02, 0, s*0.42);
+    ctx.closePath(); // without this the outline gets a notch at the bottom tip
+  } else if (shape === 'star'){
+    for (let i = 0; i < 10; i++){
+      const r = i % 2 ? s*0.21 : s/2, a = -Math.PI/2 + i * Math.PI/5;
+      const px = Math.cos(a)*r, py = Math.sin(a)*r;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+  } else if (shape === 'cross'){
+    // Latin cross: crossbar in the upper third, long lower arm.
+    const w = s*0.13, top = -s/2, bot = s/2, cw = s*0.36, ct = -s*0.30, cb = -s*0.06;
+    ctx.moveTo(-w, top); ctx.lineTo(w, top); ctx.lineTo(w, ct); ctx.lineTo(cw, ct);
+    ctx.lineTo(cw, cb); ctx.lineTo(w, cb); ctx.lineTo(w, bot); ctx.lineTo(-w, bot);
+    ctx.lineTo(-w, cb); ctx.lineTo(-cw, cb); ctx.lineTo(-cw, ct); ctx.lineTo(-w, ct);
+    ctx.closePath();
+  } else if (shape === 'snowflake'){
+    ctx.save(); ctx.lineWidth = Math.max(1.2, s*0.05); ctx.lineCap = 'round';
+    for (let i = 0; i < 6; i++){
+      ctx.rotate(Math.PI/3);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -s/2);
+      ctx.moveTo(0, -s*0.3); ctx.lineTo(-s*0.13, -s*0.43);
+      ctx.moveTo(0, -s*0.3); ctx.lineTo(s*0.13, -s*0.43);
+      ctx.stroke();
+    }
+    ctx.restore(); return;
+  }
+  // Path only now: the caller decides fill/outline order (outline first,
+  // then fill over its inner half, so a thick outline never eats the fill).
+}
+function layerBounds(L){
+  if (L.kind === 'photo') return { w: L.w, h: L.h };
+  if (L.kind === 'stroke'){
+    if (!L.points || !L.points.length) return { w: 4, h: 4 };
+    let mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
+    for (const p of L.points){ mnx = Math.min(mnx, p[0]); mxx = Math.max(mxx, p[0]); mny = Math.min(mny, p[1]); mxy = Math.max(mxy, p[1]); }
+    return { w: Math.max(3, mxx - mnx + L.width), h: Math.max(3, mxy - mny + L.width) };
+  }
+  if (L.kind === 'text'){
+    const c = document.createElement('canvas').getContext('2d');
+    c.font = '700 ' + L.size + 'px ' + L.font;
+    const w = Math.max(8, c.measureText(L.text || ' ').width);
+    let h = L.size * 1.25;
+    if (L.curve){
+      const Rr = Math.max(28, 320 - Math.abs(L.curve) * 2.9);
+      const half = Math.min(w / 2, Rr * 0.98);
+      h += Rr - Math.sqrt(Math.max(1, Rr * Rr - half * half));
+    }
+    return { w, h };
+  }
+  return { w: L.size, h: L.size };
+}
+function photoClipPath(ctx, L){
+  // A photo's frame can be a rectangle, or cropped into a shape (circle,
+  // heart, star) so it can sit as a smaller sub-shape inside a design
+  // (Antonio, 2026-11-29).
+  const sh = L.shape || 'rect';
+  ctx.beginPath();
+  if (sh === 'circle'){ ctx.arc(0, 0, Math.min(L.w, L.h) / 2, 0, Math.PI * 2); }
+  else if (sh === 'heart' || sh === 'star'){ drawShapePath(ctx, sh, Math.min(L.w, L.h)); }
+  else ctx.rect(-L.w / 2, -L.h / 2, L.w, L.h);
+}
+function drawLayer(ctx, L){
+  ctx.save();
+  ctx.translate(CX + L.x, CY + L.y);
+  ctx.rotate((L.rot || 0) * Math.PI / 180);
+  if (L.kind === 'photo'){
+    ctx.save();
+    photoClipPath(ctx, L); ctx.clip();
+    const iw = L.img.naturalWidth, ih = L.img.naturalHeight;
+    const cover = Math.max(L.w / iw, L.h / ih) * (L.zoom || 1);
+    const dw = iw * cover, dh = ih * cover;
+    ctx.drawImage(L.img, -dw/2 + (L.ox || 0), -dh/2 + (L.oy || 0), dw, dh);
+    ctx.restore();
+  } else if (L.kind === 'text'){
+    ctx.font = '700 ' + L.size + 'px ' + L.font;
+    ctx.fillStyle = L.color;
+    const hasOl = !!L.outline && (L.outlineW || 0) > 0;
+    if (hasOl){ ctx.strokeStyle = L.outline; ctx.lineWidth = L.outlineW; ctx.lineJoin = 'round'; ctx.miterLimit = 2; }
+    if (!L.curve){
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (hasOl) ctx.strokeText(L.text || '', 0, 0);
+      ctx.fillText(L.text || '', 0, 0);
+    } else {
+      // Writing on an arc: curve > 0 arches up, < 0 bends down.
+      const txt = L.text || '';
+      const dir = L.curve > 0 ? 1 : -1;
+      const Rr = Math.max(28, 320 - Math.abs(L.curve) * 2.9);
+      const chars = [...txt];
+      const widths = chars.map(ch => ctx.measureText(ch).width);
+      const total = widths.reduce((a, b) => a + b, 0);
+      let s = -total / 2;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      chars.forEach((ch, i) => {
+        const th = (s + widths[i] / 2) / Rr;
+        ctx.save();
+        ctx.translate(Rr * Math.sin(th), dir * (Rr - Rr * Math.cos(th)) - dir * L.size * 0.1);
+        ctx.rotate(dir * th);
+        if (hasOl) ctx.strokeText(ch, 0, 0);
+        ctx.fillText(ch, 0, 0);
+        ctx.restore();
+        s += widths[i];
+      });
+    }
+  } else if (L.kind === 'stroke'){
+    if (L.points && L.points.length){
+      ctx.strokeStyle = L.color; ctx.fillStyle = L.color;
+      ctx.lineWidth = L.width; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.beginPath();
+      L.points.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+      if (L.points.length === 1){ ctx.arc(L.points[0][0], L.points[0][1], L.width / 2, 0, Math.PI * 2); ctx.fill(); }
+      else ctx.stroke();
+    }
+  } else if (L.kind === 'shape'){
+    if (L.shape === 'ring'){
+      // Border ring around the whole ornament: outline only, thickness adjustable.
+      ctx.beginPath(); ctx.arc(0, 0, L.size / 2, 0, Math.PI * 2);
+      ctx.strokeStyle = L.outline || L.color; ctx.lineWidth = L.outlineW > 0 ? L.outlineW : 2;
+      ctx.stroke();
+    } else {
+      const hasOl = !!L.outline && (L.outlineW || 0) > 0;
+      ctx.strokeStyle = L.color; // snowflake draws itself with this
+      drawShapePath(ctx, L.shape, L.size);
+      if (L.shape !== 'snowflake'){
+        // Outline FIRST, fill on top: the fill covers the inner half of the
+        // stroke, so the outline rings the shape without ever swallowing
+        // the fill, however thick it is (same as text outlines).
+        if (hasOl){ ctx.strokeStyle = L.outline; ctx.lineWidth = L.outlineW; ctx.lineJoin = 'round'; ctx.stroke(); }
+        if (L.fill !== false){ ctx.fillStyle = L.color; ctx.fill(); }
+      }
+    }
+  }
+  ctx.restore();
+}
+function render(ctx, w, h, forPrint){
+  const k = w / PIECE_W;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  ctx.lineJoin = 'round';
+  if (!forPrint){
+    // The metal finish shows in the editor so customers design against
+    // the real colour; the print file itself carries only the art.
+    ctx.save();
+    if (finish === 'chrome'){
+      const g = ctx.createLinearGradient(0, 0, PIECE_W, 0);
+      g.addColorStop(0, '#c9c9cf'); g.addColorStop(0.35, '#ececf0');
+      g.addColorStop(0.55, '#d4d4da'); g.addColorStop(1, '#bdbdc4');
+      ctx.fillStyle = g;
+    } else ctx.fillStyle = FINISH_FILL[finish];
+    ctx.fill(outlinePath);
+    ctx.restore();
+  }
+  // inside the whole face
+  ctx.save(); ctx.clip(outlinePath);
+  if (bgColor){ ctx.fillStyle = bgColor; ctx.fillRect(0, 0, PIECE_W, PIECE_H); }
+  if (bgPhoto){
+    const iw = bgPhoto.img.naturalWidth, ih = bgPhoto.img.naturalHeight;
+    const cover = Math.max(PIECE_W / iw, PIECE_H / ih);
+    ctx.drawImage(bgPhoto.img, CX - iw*cover/2, CY - ih*cover/2, iw*cover, ih*cover);
+  }
+  for (const L of layers) drawLayer(ctx, L);
+  ctx.restore();
+  if (!forPrint){
+    // outline + lid seam + hinge ticks, editor only
+    ctx.save();
+    ctx.strokeStyle = 'rgba(20,18,16,.55)'; ctx.lineWidth = 0.3;
+    ctx.stroke(outlinePath);
+    ctx.beginPath(); ctx.moveTo(0.6, SEAM_Y); ctx.lineTo(PIECE_W - 0.6, SEAM_Y);
+    ctx.strokeStyle = 'rgba(20,18,16,.35)'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0.6, SEAM_Y - 4); ctx.lineTo(0.6, SEAM_Y + 4);
+    ctx.strokeStyle = 'rgba(20,18,16,.5)'; ctx.lineWidth = 0.9; ctx.stroke();
+    ctx.restore();
+    if (selected >= 0 && layers[selected]) drawSelection(ctx, layers[selected]);
+  }
+}
+function drawSelection(ctx, L){
+  const b = layerBounds(L);
+  ctx.save();
+  ctx.translate(CX + L.x, CY + L.y);
+  ctx.rotate((L.rot || 0) * Math.PI / 180);
+  ctx.strokeStyle = '#b98a1c'; ctx.lineWidth = 0.5; ctx.setLineDash([2, 1.6]);
+  ctx.strokeRect(-b.w/2, -b.h/2, b.w, b.h);
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(0, -b.h/2); ctx.lineTo(0, -b.h/2 - 7); ctx.stroke();
+  // rotate handle
+  ctx.beginPath(); ctx.arc(0, -b.h/2 - 7, 2.4, 0, Math.PI*2);
+  ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+  // scale handle
+  ctx.beginPath(); ctx.arc(b.w/2, b.h/2, 2.6, 0, Math.PI*2);
+  ctx.fillStyle = '#b98a1c'; ctx.fill();
+  ctx.restore();
+}
+function draw(){ render(sctx, stage.width, stage.height, false); refreshPanel(); }
+
+// ---- hit testing / dragging ----
+function toMM(e){
+  const r = stage.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / r.width * PIECE_W, y: (e.clientY - r.top) / r.height * PIECE_H };
+}
+function localPoint(L, p){
+  const dx = p.x - (CX + L.x), dy = p.y - (CY + L.y);
+  const a = -(L.rot || 0) * Math.PI / 180;
+  return { x: dx * Math.cos(a) - dy * Math.sin(a), y: dx * Math.sin(a) + dy * Math.cos(a) };
+}
+function hitHandle(L, p){
+  const b = layerBounds(L), lp = localPoint(L, p);
+  if (Math.hypot(lp.x - b.w/2, lp.y - b.h/2) < 4.5) return 'scale';
+  if (Math.hypot(lp.x, lp.y + b.h/2 + 7) < 4.5) return 'rotate';
+  return null;
+}
+function hitLayer(p){
+  for (let i = layers.length - 1; i >= 0; i--){
+    const L = layers[i], b = layerBounds(L), lp = localPoint(L, p);
+    if (Math.abs(lp.x) <= b.w/2 + 1 && Math.abs(lp.y) <= b.h/2 + 1) return i;
+  }
+  return -1;
+}
+let drag = null;
+stage.addEventListener('pointerdown', e => {
+  const p = toMM(e);
+  if (drawMode){
+    drawing = { kind:'stroke', points: [[0, 0]], x: p.x - CX, y: p.y - CY, rot: 0,
+                color: $('drawColor').value, width: parseFloat($('drawSize').value) || 3 };
+    layers.push(drawing);
+    stage.setPointerCapture(e.pointerId);
+    draw();
+    return;
+  }
+  if (selected >= 0 && layers[selected]){
+    const hd = hitHandle(layers[selected], p);
+    if (hd){ drag = { mode: hd, start: p, L: layers[selected], orig: JSON.stringify(serializeLayer(layers[selected])) }; stage.setPointerCapture(e.pointerId); return; }
+  }
+  const i = hitLayer(p);
+  // Only leave adjust-photo mode when the tap selects a DIFFERENT layer.
+  // This used to reset unconditionally, which killed adjust mode on the
+  // very first drag: the button said ON but the drag always moved the
+  // whole frame (Antonio: "this part no work", 2026-11-29).
+  if (i !== selected) adjustPhoto = false;
+  selected = i;
+  if (i >= 0){
+    drag = { mode: (adjustPhotoWanted() ? 'pan' : 'move'), start: p, L: layers[i], sx: layers[i].x, sy: layers[i].y, sox: layers[i].ox || 0, soy: layers[i].oy || 0 };
+    stage.setPointerCapture(e.pointerId);
+  }
+  draw();
+});
+stage.addEventListener('pointermove', e => {
+  if (drawing){
+    const p = toMM(e);
+    const lx = (p.x - CX) - drawing.x, ly = (p.y - CY) - drawing.y;
+    const last = drawing.points[drawing.points.length - 1];
+    if (Math.hypot(lx - last[0], ly - last[1]) > 0.8){ drawing.points.push([lx, ly]); draw(); }
+    return;
+  }
+  if (!drag) return;
+  const p = toMM(e), L = drag.L;
+  if (drag.mode === 'move'){ L.x = drag.sx + (p.x - drag.start.x); L.y = drag.sy + (p.y - drag.start.y); }
+  else if (drag.mode === 'pan'){ L.ox = drag.sox + (p.x - drag.start.x); L.oy = drag.soy + (p.y - drag.start.y); }
+  else if (drag.mode === 'rotate'){
+    const a = Math.atan2(p.y - (CY + L.y), p.x - (CX + L.x));
+    L.rot = Math.round(a * 180 / Math.PI + 90);
+  } else if (drag.mode === 'scale'){
+    const b = layerBounds(L);
+    const d = Math.max(4, Math.hypot(p.x - (CX + L.x), p.y - (CY + L.y)) * 2);
+    const cur = Math.hypot(b.w, b.h);
+    const f = d / cur;
+    if (L.kind === 'photo'){ L.w = Math.max(10, L.w * f); L.h = Math.max(8, L.h * f); }
+    else if (L.kind === 'text'){ L.size = Math.max(4, L.size * f); }
+    else if (L.kind === 'stroke'){ L.points = L.points.map(p => [p[0] * f, p[1] * f]); L.width = Math.max(0.5, L.width * f); }
+    else { L.size = Math.max(5, L.size * f); }
+  }
+  draw();
+});
+stage.addEventListener('pointerup', () => {
+  if (drawing){
+    // recentre the stroke on its bounding box so selection/scaling work
+    const L = drawing; drawing = null;
+    let mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
+    for (const p of L.points){ mnx = Math.min(mnx, p[0]); mxx = Math.max(mxx, p[0]); mny = Math.min(mny, p[1]); mxy = Math.max(mxy, p[1]); }
+    const ccx = (mnx + mxx) / 2, ccy = (mny + mxy) / 2;
+    L.points = L.points.map(p => [p[0] - ccx, p[1] - ccy]);
+    L.x += ccx; L.y += ccy;
+    selected = layers.indexOf(L);
+    pushHistory(); autosave(); draw();
+    return;
+  }
+  if (drag){ drag = null; pushHistory(); autosave(); }
+});
+function adjustPhotoWanted(){ return adjustPhoto && selected >= 0 && layers[selected] && layers[selected].kind === 'photo'; }
+
+// ---- history / persistence ----
+function serializeLayer(L){
+  const o = { kind: L.kind, x: L.x, y: L.y, rot: L.rot || 0, aboveBorder: !!L.aboveBorder };
+  if (L.kind === 'photo'){ o.src = L.src; o.w = L.w; o.h = L.h; o.zoom = L.zoom || 1; o.ox = L.ox || 0; o.oy = L.oy || 0; o.shape = L.shape || 'rect'; }
+  if (L.kind === 'text'){ o.text = L.text; o.font = L.font; o.size = L.size; o.color = L.color; o.curve = L.curve || 0; o.outline = L.outline || ''; o.outlineW = L.outlineW || 0; }
+  if (L.kind === 'shape'){ o.shape = L.shape; o.color = L.color; o.size = L.size; o.fill = L.fill !== false; o.outline = L.outline || ''; o.outlineW = L.outlineW || 0; }
+  if (L.kind === 'stroke'){ o.points = (L.points || []).map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]); o.color = L.color; o.width = L.width; }
+  return o;
+}
+function snapSide(){ return { layers, bgColor, bgPhoto }; }
+function applySide(d){
+  layers = d.layers || []; bgColor = d.bgColor || ''; bgPhoto = d.bgPhoto || null;
+  selected = -1; adjustPhoto = false;
+  syncBgUI(); draw();
+}
+function setSide(s){
+  if (s === side) return;
+  sideStash[side] = snapSide();
+  side = s;
+  applySide(sideStash[s] || { layers: [], bgColor: '', bgPhoto: null });
+  syncSideUI();
+}
+function syncSideUI(){
+  $('sideFront').classList.toggle('active', side === 'front');
+  $('sideBack').classList.toggle('active', side === 'back');
+}
+function serializeSide(d){
+  return { bgColor: d.bgColor || '',
+           bgPhoto: d.bgPhoto ? { src: d.bgPhoto.src } : null,
+           layers: (d.layers || []).map(serializeLayer) };
+}
+function serialize(){
+  const cur = snapSide();
+  const frontD = side === 'front' ? cur : (sideStash.front || { layers: [], bgColor: '', bgPhoto: null });
+  const backD = side === 'back' ? cur : sideStash.back;
+  const f = serializeSide(frontD);
+  return { v: 2, method, finish, backEnabled,
+           bgColor: f.bgColor, bgPhoto: f.bgPhoto, layers: f.layers,
+           back: backD ? serializeSide(backD) : null };
+}
+async function hydrateSide(d){
+  if (!d) return null;
+  let bg = null;
+  if (d.bgPhoto && d.bgPhoto.src){ const img = await loadImg(d.bgPhoto.src); if (img) bg = { img, src: d.bgPhoto.src }; }
+  const ls = [];
+  for (const o of (d.layers || [])){
+    if (o.kind === 'photo'){ const img = await loadImg(o.src); if (img) ls.push({ ...o, img }); }
+    else ls.push({ ...o });
+  }
+  return { layers: ls, bgColor: d.bgColor || '', bgPhoto: bg };
+}
+async function deserialize(d){
+  method = d.method === 'engrave' ? 'engrave' : 'print';
+  finish = ['chrome', 'blue', 'black'].includes(d.finish) ? d.finish : 'chrome';
+  backEnabled = !!d.backEnabled;
+  side = 'front'; sideStash = { front: null, back: null };
+  const front = await hydrateSide(d);
+  applySide(front || { layers: [], bgColor: '', bgPhoto: null });
+  if (d.back) sideStash.back = await hydrateSide(d.back);
+  $('backToggle').checked = backEnabled;
+  syncMethodUI(); syncSideUI(); draw();
+}
+let redoStack = [];
+function pushHistory(){
+  history.push(JSON.stringify(serialize()));
+  if (history.length > 30) history.shift();
+  redoStack = [];   // a fresh edit kills the redo future
+}
+function afterChange(msg){ pushHistory(); autosave(); draw(); if (msg) setStatus(msg); }
+let asT = null;
+function autosave(){
+  needsServerSave = true;
+  clearTimeout(asT);
+  asT = setTimeout(() => { try { localStorage.setItem('adn_lighter_project', JSON.stringify(serialize())); } catch(e){} }, 400);
+}
+
+// ---- toolbar wiring ----
+$('addPhoto').onclick = () => $('file').click();
+$('file').addEventListener('change', () => {
+  const f = $('file').files[0]; if (!f) return;
+  fileToDataURL(f, (img, url) => {
+    const L = layers[selected];
+    if (L && L.kind === 'photo'){
+      // A photo is selected (e.g. a template's photo spot): fill its frame
+      // with the new picture instead of adding another layer.
+      L.img = img; L.src = url; L.zoom = 1; L.ox = 0; L.oy = 0;
+      afterChange('Photo placed in the frame. Drag to move it, or use Adjust photo to pan and zoom inside the frame.');
+    } else addImageLayer(img, url);
+  });
+  $('file').value = '';
+});
+$('addText').onclick = addTextLayer;
+document.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => addShapeLayer(b.dataset.shape));
+$('clearBtn').onclick = () => { layers = []; bgPhoto = null; bgColor = ''; selected = -1; syncBgUI(); afterChange('Cleared.'); };
+$('drawBtn').onclick = () => {
+  drawMode = !drawMode;
+  $('drawBtn').style.borderColor = drawMode ? '#b98a1c' : '';
+  $('drawBtn').style.background = drawMode ? '#fbf3df' : '';
+  $('drawCtl').style.display = drawMode ? 'flex' : 'none';
+  stage.style.cursor = drawMode ? 'crosshair' : '';
+  if (drawMode){ selected = -1; draw(); setStatus('Draw mode: scribble on the lighter. Tap Draw again when you are done.'); }
+};
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selected >= 0 && layers[selected]){
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+    e.preventDefault();
+    layers.splice(selected, 1); selected = -1; afterChange('Deleted.');
+  }
+});
+async function doUndo(){
+  if (history.length < 2){ setStatus('Nothing to undo.'); return; }
+  redoStack.push(history.pop());
+  await deserialize(JSON.parse(history[history.length - 1]));
+  autosave(); setStatus('Undone.');
+}
+async function doRedo(){
+  if (!redoStack.length){ setStatus('Nothing to redo.'); return; }
+  const s = redoStack.pop();
+  history.push(s);
+  await deserialize(JSON.parse(s));
+  autosave(); setStatus('Redone.');
+}
+$('undoBtn').onclick = doUndo;
+$('redoBtn').onclick = doRedo;
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+  if ((e.ctrlKey || e.metaKey) && !e.altKey){
+    const k = (e.key || '').toLowerCase();
+    if (k === 'z' && !e.shiftKey){ e.preventDefault(); doUndo(); }
+    else if ((k === 'z' && e.shiftKey) || k === 'y'){ e.preventDefault(); doRedo(); }
+  }
+});
+document.querySelectorAll('.examples figure').forEach(f => f.addEventListener('click', async () => {
+  const img = await loadImg(f.dataset.start);
+  if (img){ bgPhoto = { img, src: f.dataset.start }; afterChange('That design is now your background. Add a name, a date, or your own touches on top.'); }
+}));
+// ---- starter templates: these open as real PROJECTS, every layer movable
+// and editable, with a photo spot the customer fills with their own picture
+// (Antonio, 2026-11-29). Thumbnails are rendered with the site's own
+// renderer so what the rail shows is exactly what opens. ----
+let _phURL = null;
+function placeholderURL(){
+  if (_phURL) return _phURL;
+  const c = document.createElement('canvas'); c.width = 600; c.height = 600;
+  const x = c.getContext('2d');
+  x.fillStyle = '#f3ede0'; x.fillRect(0, 0, 600, 600);
+  x.strokeStyle = '#b98a1c'; x.lineWidth = 7; x.setLineDash([20, 13]);
+  x.strokeRect(120, 70, 360, 460);
+  x.setLineDash([]); x.fillStyle = '#8a6d1a'; x.textAlign = 'center';
+  x.font = "700 46px 'Baloo 2', sans-serif";
+  x.fillText('YOUR', 300, 260); x.fillText('PHOTO', 300, 314);
+  x.font = "600 29px 'Baloo 2', sans-serif"; x.fillStyle = '#777';
+  x.fillText('Tap this photo, then', 300, 486); x.fillText('Add a photo to replace it', 300, 522);
+  return (_phURL = c.toDataURL('image/png'));
+}
+const BALOO = "'Baloo 2', sans-serif", SCRIPT = "'Pacifico', cursive", ELEGANT = "'Cinzel', Georgia, serif";
+function TEMPLATES(){
+  const ph = placeholderURL();
+  const photo = (x, y, w, h, shape) => ({ kind: 'photo', x, y, rot: 0, aboveBorder: false, src: ph, w, h, zoom: 1, ox: 0, oy: 0, shape });
+  const text = (t, x, y, size, color, font, curve) => ({ kind: 'text', x, y, rot: 0, aboveBorder: false, text: t, font, size, color, curve: curve || 0, outline: '', outlineW: 0 });
+  const shape = (s, x, y, size, color) => ({ kind: 'shape', x, y, rot: 0, aboveBorder: false, shape: s, color, size, fill: true, outline: '', outlineW: 0 });
+  const base = layers => ({ v: 2, method: 'print', finish: 'chrome', backEnabled: false, bgColor: '', bgPhoto: null, layers });
+  // Kept VERY simple, like the lighter templates (Antonio, 2026-11-29):
+  // a symbol, a name, everything movable and editable.
+  return [
+    { name: 'Cross and name', proj: () => base([
+        shape('cross', 0, -13, 15, '#b98a1c'),
+        text('Your Name', 0, 6, 6.5, '#141210', BALOO, 0),
+        text('John 3:16', 0, 15, 4.5, '#b98a1c', BALOO, 0),
+      ]) },
+    { name: 'Your photo', proj: () => base([
+        photo(0, -3, 30, 40, 'rect'),
+        text('Your words', 0, 22.5, 5.5, '#141210', BALOO, 0),
+      ]) },
+    { name: 'Your words, curved', proj: () => base([
+        { ...text('Your Text Here', 0, -16, 6, '#b98a1c', BALOO, 60), outline: '#141210', outlineW: 0.5 },
+        shape('cross', 0, 2, 13, '#b98a1c'),
+        text('2026', 0, 17, 6, '#141210', BALOO, 0),
+      ]) },
+  ];
+}
+async function tplThumb(proj){
+  const h = await hydrateSide(JSON.parse(JSON.stringify(proj)));
+  const keep = { layers, bgColor, bgPhoto };
+  layers = h.layers; bgColor = h.bgColor; bgPhoto = h.bgPhoto;
+  const c = renderPreview();
+  layers = keep.layers; bgColor = keep.bgColor; bgPhoto = keep.bgPhoto;
+  const t = document.createElement('canvas'); t.width = 220; t.height = Math.round(220 * PIECE_H / PIECE_W);
+  t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+  return t.toDataURL('image/webp', 0.85);
+}
+async function loadTemplate(t){
+  // No confirm dialog: the current design is saved first (below) and stays
+  // under My designs, so nothing is lost. A native confirm() also silently
+  // blocked the tap in some browsers (test pass, 2026-11-29).
+  if (hasContent() && !draftId){
+    setStatus('<span class="spin"></span> Saving your current design first...');
+    try { await uploadDesign(true); } catch (e){ setStatus('Could not save your current design. Check your connection and try again.'); return; }
+  }
+  if (draftId) noteDesign(draftId);
+  draftId = null; needsServerSave = false;
+  history = []; redoStack = [];
+  await deserialize(t.proj());
+  history = []; pushHistory();
+  renderDesignBar(); autosave();
+  setStatus('Template loaded. Every part can be moved and edited. Tap the photo spot, then Add a photo, to put yours in.');
+}
+async function buildTemplateRail(){
+  const rail = $('tplRail'); if (!rail) return;
+  try { await document.fonts.ready; } catch (e){}
+  for (const t of TEMPLATES()){
+    const fig = document.createElement('figure');
+    const img = document.createElement('img'); img.alt = t.name + ' lighter template'; img.loading = 'lazy';
+    const cap = document.createElement('figcaption'); cap.textContent = t.name;
+    fig.appendChild(img); fig.appendChild(cap);
+    fig.onclick = () => loadTemplate(t);
+    rail.appendChild(fig);
+    try { img.src = await tplThumb(t.proj()); } catch (e){}
+  }
+}
+buildTemplateRail();
+// The how-it-works text starts collapsed so it does not eat the phone
+// screen (Antonio, 2026-11-29); on wide screens it starts open.
+if (window.innerWidth > 820) $('hintBox').open = true;
+$('bgPhotoBtn').onclick = () => $('bgFile').click();
+$('bgFile').addEventListener('change', () => {
+  const f = $('bgFile').files[0]; if (!f) return;
+  fileToDataURL(f, (img, url) => { bgPhoto = { img, src: url }; afterChange('Background photo set. It fills the whole face.'); });
+  $('bgFile').value = '';
+});
+function syncBgUI(){
+  document.querySelectorAll('#bgSwatches [data-bg]').forEach(b => b.classList.toggle('active', b.dataset.bg === bgColor));
+}
+document.querySelectorAll('#bgSwatches [data-bg]').forEach(b => b.onclick = () => { bgColor = b.dataset.bg; syncBgUI(); afterChange(); });
+$('bgCustom').addEventListener('input', () => { bgColor = $('bgCustom').value; syncBgUI(); draw(); autosave(); });
+
+// ---- method / finish / price ----
+function syncMethodUI(){
+  $('mPrint').classList.toggle('active', method === 'print');
+  $('mEngrave').classList.toggle('active', method === 'engrave');
+  $('engraveNote').style.display = method === 'engrave' ? 'block' : 'none';
+  $('sideSwitch').style.display = backEnabled ? 'flex' : 'none';
+  document.querySelectorAll('#finSeg [data-fin]').forEach(b => b.classList.toggle('active', b.dataset.fin === finish));
+  refreshPrice();
+}
+document.querySelectorAll('#finSeg [data-fin]').forEach(b => b.onclick = () => { finish = b.dataset.fin; syncMethodUI(); afterChange(); });
+$('backToggle').addEventListener('change', () => {
+  backEnabled = $('backToggle').checked;
+  if (!backEnabled && side === 'back') setSide('front');
+  syncMethodUI(); refreshPrice(); autosave();
+  if (backEnabled) setStatus('Back design on. Use the Front / Back switch to design each side.');
+});
+$('sideFront').onclick = () => setSide('front');
+$('sideBack').onclick = () => setSide('back');
+$('mPrint').onclick = () => { method = 'print'; syncMethodUI(); afterChange(); };
+$('mEngrave').onclick = () => { method = 'engrave'; syncMethodUI(); afterChange(); };function refreshPrice(){
+  const q = parseInt($('qtySel').value, 10), u = unitCents();
+  $('priceLine').innerHTML = '$' + (u/100).toFixed(2) + ' each, <b>total $' + (q*u/100).toFixed(2) + ' CAD</b> for ' + q +
+    (q >= 4 ? ' <span style="color:#8a6d1a;">(bulk price applied)</span>' : '');
+}
+$('qtySel').addEventListener('change', refreshPrice);
+
+// ---- selection panel ----
+function refreshPanel(){
+  const L = layers[selected];
+  $('layerPanel').style.display = L ? 'block' : 'none';
+  if (!L){ syncFloat(); return; }
+  $('textCtl').style.display = L.kind === 'text' ? 'block' : 'none';
+  $('shapeCtl').style.display = (L.kind === 'shape' || L.kind === 'stroke') ? 'flex' : 'none';
+  $('photoAdj').style.display = L.kind === 'photo' ? 'block' : 'none';
+  $('photoShapeRow').style.display = L.kind === 'photo' ? 'block' : 'none';
+  if (L.kind === 'photo') $('pShape').value = L.shape || 'rect';
+  $('photoAdjHint').textContent = L.kind === 'photo' ? 'Tip: the frame crops the photo. Adjust mode lets you drag the photo inside the frame; use Size for the frame, and the slider below the stage hint for zoom with the mouse wheel over the lighter.' : '';
+  if (L.kind === 'text'){ $('txtVal').value = L.text; $('txtFont').value = L.font; $('txtColor').value = L.color; $('txtCurve').value = L.curve || 0; $('txtOutline').value = L.outline || '#141210'; $('txtOutlineW').value = L.outline ? (L.outlineW || 0) : 0; }
+  if (L.kind === 'shape' || L.kind === 'stroke'){ $('shapeColor').value = L.color; $('shapeWidthCtl').style.display = L.kind === 'stroke' ? '' : 'none'; if (L.kind === 'stroke') $('shapeWidth').value = L.width || 3; }
+  $('shapeFillCtl').style.display = L.kind === 'shape' ? 'flex' : 'none';
+  if (L.kind === 'shape'){ $('shapeFill').checked = L.fill !== false; $('shapeOutline').value = L.outline || (L.shape === 'ring' ? L.color : '#141210'); $('shapeOutlineW').value = L.shape === 'ring' ? (L.outlineW || 2) : (L.outline ? (L.outlineW || 0) : 0); }
+  const b = layerBounds(L);
+  $('lyrSize').value = Math.round(Math.max(b.w, b.h) / PIECE_W * 100);
+  $('lyrRot').value = L.rot || 0;
+  $('photoAdj').textContent = adjustPhoto ? 'Adjusting photo: ON (drag moves the photo)' : 'Adjust photo inside its frame';
+  syncFloat();
+}
+$('txtVal').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.text = $('txtVal').value; draw(); autosave(); } });
+$('txtFont').addEventListener('change', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.font = $('txtFont').value; draw(); autosave(); } });
+$('txtColor').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.color = $('txtColor').value; draw(); autosave(); } });
+$('shapeColor').addEventListener('input', () => { const L = layers[selected]; if (L && (L.kind === 'shape' || L.kind === 'stroke')){ L.color = $('shapeColor').value; draw(); autosave(); } });
+$('txtCurve').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.curve = parseFloat($('txtCurve').value); draw(); autosave(); } });
+$('lyrSize').addEventListener('input', () => {
+  const L = layers[selected]; if (!L) return;
+  const b = layerBounds(L), target = parseFloat($('lyrSize').value) / 100 * PIECE_W, cur = Math.max(b.w, b.h), f = target / cur;
+  if (L.kind === 'photo'){ L.w *= f; L.h *= f; } else if (L.kind === 'text'){ L.size *= f; }
+  else if (L.kind === 'stroke'){ L.points = L.points.map(p => [p[0] * f, p[1] * f]); L.width *= f; }
+  else { L.size *= f; }
+  draw(); autosave();
+});
+$('lyrRot').addEventListener('input', () => { const L = layers[selected]; if (L){ L.rot = parseFloat($('lyrRot').value); draw(); autosave(); } });
+$('lyrUp').onclick = () => { if (selected >= 0 && selected < layers.length - 1){ const [L] = layers.splice(selected, 1); layers.push(L); selected = layers.length - 1; afterChange(); } };
+$('lyrDown').onclick = () => { if (selected > 0){ const [L] = layers.splice(selected, 1); layers.unshift(L); selected = 0; afterChange(); } };
+$('lyrDup').onclick = () => { if (selected >= 0){ const c = JSON.parse(JSON.stringify(serializeLayer(layers[selected]))); c.x += 2; c.y += 2; deserialize({ v:2, method, finish, backEnabled, bgColor, bgPhoto: bgPhoto ? { src: bgPhoto.src } : null, layers: [...layers.map(serializeLayer), c], back: sideStash.back ? serializeSide(sideStash.back) : null }).then(() => { selected = layers.length - 1; afterChange('Duplicated.'); }); } };$('lyrDel').onclick = () => { if (selected >= 0){ layers.splice(selected, 1); selected = -1; afterChange('Deleted.'); } };
+$('photoAdj').onclick = () => { adjustPhoto = !adjustPhoto; refreshPanel(); };
+function setPhotoShape(v){ const L = layers[selected]; if (!L || L.kind !== 'photo') return; L.shape = v; afterChange('Frame shape set.'); refreshPanel(); syncFloat(); }
+$('pShape').addEventListener('change', () => setPhotoShape($('pShape').value));
+$('fpShape').addEventListener('change', () => setPhotoShape($('fpShape').value));
+stage.addEventListener('wheel', e => {
+  if (adjustPhotoWanted()){ e.preventDefault(); const L = layers[selected]; L.zoom = Math.min(5, Math.max(1, (L.zoom || 1) * (e.deltaY < 0 ? 1.08 : 0.93))); draw(); autosave(); }
+}, { passive: false });
+
+// ---- floating quick editor + colour palettes (Antonio, 2026-11-29) ----
+const PALETTE = ['#141210', '#ffffff', '#b98a1c', '#8a5a13', '#c0392b', '#7b1e1e', '#1f4e79', '#2e86de', '#1e7a46', '#14532d', '#6c3483', '#e67e22', '#795548', '#ec87bf', '#808080', '#f5eeda'];
+document.querySelectorAll('.pal').forEach(pal => {
+  const target = pal.id === 'fpPal' ? 'fpColor' : pal.id === 'fpOutlinePal' ? 'fpOutline' : pal.id === 'fpShOutlinePal' ? 'fpShOutline' : pal.dataset.pal;
+  for (const c of PALETTE){
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pal-dot'; b.style.background = c; b.title = c;
+    b.onclick = () => { const inp = $(target); if (inp){ inp.value = c; inp.dispatchEvent(new Event('input')); } };
+    pal.appendChild(b);
+  }
+});
+$('fpFont').innerHTML = $('txtFont').innerHTML;
+function syncFloat(){
+  const L = layers[selected];
+  const panel = $('floatPanel');
+  const wasOpen = panel.classList.contains('open');
+  panel.classList.toggle('open', !!L);
+  if (!L) return;
+  // On phones the open panel covers the bauble (Claudia's pass, 2026-11-29):
+  // start minimized on small screens until the user expands it themselves.
+  if (!wasOpen && window.innerWidth <= 820 && !fpUserToggled && !panel.classList.contains('min')){
+    panel.classList.add('min'); $('fpMin').textContent = '+'; $('fpMin').title = 'Expand';
+  }
+  // Low-resolution warning (Zazzle does this; saves blurry prints): a photo
+  // stretched past ~150 dpi at its placed size will print soft.
+  const warn = $('fpWarn');
+  if (L.kind === 'photo' && L.img && L.w){
+    const dpi = (L.img.naturalWidth / (L.zoom || 1)) / L.w * 25.4;
+    if (dpi < 150){ warn.style.display = ''; warn.textContent = 'Low resolution at this size: this photo may print soft. A smaller size, or the original photo, will look sharper.'; }
+    else warn.style.display = 'none';
+  } else warn.style.display = 'none';
+  document.querySelectorAll('.fp-textonly').forEach(e => e.style.display = L.kind === 'text' ? '' : 'none');
+  document.querySelector('.fp-colorrow').style.display = L.kind === 'photo' ? 'none' : '';
+  document.querySelector('.fp-photorow').style.display = L.kind === 'photo' ? '' : 'none';
+  if (L.kind === 'photo') $('fpShape').value = L.shape || 'rect';
+  document.querySelector('.fp-strokerow').style.display = L.kind === 'stroke' ? '' : 'none';
+  if (L.kind === 'text'){
+    if (document.activeElement !== $('fpText')) $('fpText').value = L.text;
+    $('fpFont').value = L.font;
+    if (document.activeElement !== $('fpCurve')) $('fpCurve').value = L.curve || 0;
+    $('fpOutline').value = L.outline || '#141210';
+    if (document.activeElement !== $('fpOutlineW')) $('fpOutlineW').value = L.outline ? (L.outlineW || 0) : 0;
+  }
+  if (L.kind !== 'photo') $('fpColor').value = L.color || '#141210';
+  document.querySelector('.fp-shaperow').style.display = L.kind === 'shape' ? '' : 'none';
+  if (L.kind === 'shape'){
+    $('fpFillCtl').style.display = L.shape === 'ring' ? 'none' : '';
+    $('fpFill').checked = L.fill !== false;
+    $('fpShOutline').value = L.outline || (L.shape === 'ring' ? L.color : '#141210');
+    if (document.activeElement !== $('fpShOutlineW')) $('fpShOutlineW').value = L.shape === 'ring' ? (L.outlineW || 2) : (L.outline ? (L.outlineW || 0) : 0);
+  }
+  if (L.kind === 'stroke' && document.activeElement !== $('fpWidth')) $('fpWidth').value = L.width || 3;
+  const b = layerBounds(L);
+  if (document.activeElement !== $('fpSize')) $('fpSize').value = Math.round(Math.max(b.w, b.h) / PIECE_W * 100);
+  if (document.activeElement !== $('fpRot')) $('fpRot').value = L.rot || 0;
+}
+$('fpText').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.text = $('fpText').value; draw(); autosave(); } });
+$('fpFont').addEventListener('change', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.font = $('fpFont').value; draw(); autosave(); } });
+$('fpColor').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind !== 'photo'){ L.color = $('fpColor').value; draw(); autosave(); } });
+$('fpCurve').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.curve = parseFloat($('fpCurve').value); draw(); autosave(); } });
+$('fpOutline').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.outline = $('fpOutline').value; if (!(L.outlineW > 0)) L.outlineW = 0.8; draw(); autosave(); } });
+$('fpOutlineW').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.outlineW = parseFloat($('fpOutlineW').value); if (L.outlineW > 0 && !L.outline) L.outline = $('fpOutline').value; draw(); autosave(); } });
+$('fpWidth').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'stroke'){ L.width = parseFloat($('fpWidth').value); draw(); autosave(); } });
+$('fpSize').addEventListener('input', () => { const L = layers[selected]; if (!L) return; const b = layerBounds(L), target = parseFloat($('fpSize').value) / 100 * PIECE_W, cur = Math.max(b.w, b.h), f = target / cur; if (L.kind === 'photo'){ L.w *= f; L.h *= f; } else if (L.kind === 'text'){ L.size *= f; } else if (L.kind === 'stroke'){ L.points = L.points.map(p => [p[0] * f, p[1] * f]); L.width *= f; } else { L.size *= f; } draw(); autosave(); });
+$('fpRot').addEventListener('input', () => { const L = layers[selected]; if (L){ L.rot = parseFloat($('fpRot').value); draw(); autosave(); } });
+$('fpDel').onclick = () => { if (selected >= 0){ layers.splice(selected, 1); selected = -1; afterChange('Deleted.'); } };
+$('fpDone').onclick = () => { selected = -1; afterChange(); };
+document.querySelectorAll('#floatPanel [data-al]').forEach(btn => btn.onclick = () => {
+  const L = layers[selected]; if (!L) return;
+  const b = layerBounds(L), m = 2, a = btn.dataset.al;
+  if (a === 'c'){ L.x = 0; L.y = 0; }
+  if (a === 'h') L.x = 0;
+  if (a === 'v') L.y = 0;
+  if (a === 'l') L.x = -HW + b.w / 2 + m;
+  if (a === 'r') L.x = HW - b.w / 2 - m;
+  if (a === 't') L.y = -HH + b.h / 2 + m;
+  if (a === 'b') L.y = HH - b.h / 2 - m;
+  afterChange();
+});
+stage.addEventListener('dblclick', () => { const L = layers[selected]; if (L && L.kind === 'text'){ $('fpText').focus(); $('fpText').select(); } });
+// Drag the floating editor around by its grip (Antonio, 2026-11-29).
+let fpDrag = null;
+$('fpGripDrag').addEventListener('pointerdown', e => {
+  const fpEl = $('floatPanel'), r = fpEl.getBoundingClientRect(), w = $('stageWrap').getBoundingClientRect();
+  fpEl.style.left = (r.left - w.left) + 'px';
+  fpEl.style.top = (r.top - w.top) + 'px';
+  fpEl.style.bottom = 'auto'; fpEl.style.transform = 'none';
+  fpDrag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+  e.preventDefault();
+});
+window.addEventListener('pointermove', e => {
+  if (!fpDrag) return;
+  const fpEl = $('floatPanel'), w = $('stageWrap').getBoundingClientRect();
+  let x = e.clientX - w.left - fpDrag.dx, y = e.clientY - w.top - fpDrag.dy;
+  x = Math.max(-30, Math.min(x, w.width - 70));
+  y = Math.max(0, Math.min(y, w.height - 40));
+  fpEl.style.left = x + 'px'; fpEl.style.top = y + 'px';
+});
+window.addEventListener('pointerup', () => { fpDrag = null; });
+$('txtOutline').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.outline = $('txtOutline').value; if (!(L.outlineW > 0)) L.outlineW = 0.8; draw(); autosave(); } });
+$('txtOutlineW').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'text'){ L.outlineW = parseFloat($('txtOutlineW').value); if (L.outlineW > 0 && !L.outline) L.outline = $('txtOutline').value; draw(); autosave(); } });
+$('shapeWidth').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'stroke'){ L.width = parseFloat($('shapeWidth').value); draw(); autosave(); } });
+$('fpFill').addEventListener('change', () => { const L = layers[selected]; if (L && L.kind === 'shape'){ L.fill = $('fpFill').checked; draw(); autosave(); } });
+$('shapeFill').addEventListener('change', () => { const L = layers[selected]; if (L && L.kind === 'shape'){ L.fill = $('shapeFill').checked; draw(); autosave(); } });
+$('fpShOutline').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'shape'){ L.outline = $('fpShOutline').value; if (!(L.outlineW > 0)) L.outlineW = L.shape === 'ring' ? 2 : 1; draw(); autosave(); } });
+$('shapeOutline').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'shape'){ L.outline = $('shapeOutline').value; if (!(L.outlineW > 0)) L.outlineW = L.shape === 'ring' ? 2 : 1; draw(); autosave(); } });
+$('fpShOutlineW').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'shape'){ L.outlineW = parseFloat($('fpShOutlineW').value); if (L.outlineW > 0 && !L.outline && L.shape !== 'ring') L.outline = $('fpShOutline').value; draw(); autosave(); } });
+$('shapeOutlineW').addEventListener('input', () => { const L = layers[selected]; if (L && L.kind === 'shape'){ L.outlineW = parseFloat($('shapeOutlineW').value); if (L.outlineW > 0 && !L.outline && L.shape !== 'ring') L.outline = $('shapeOutline').value; draw(); autosave(); } });
+let fpUserToggled = false;
+$('fpMin').onclick = () => { fpUserToggled = true; const p = $('floatPanel'); p.classList.toggle('min'); $('fpMin').textContent = p.classList.contains('min') ? '+' : '–'; $('fpMin').title = p.classList.contains('min') ? 'Expand' : 'Minimize'; };
+
+// ---- print render + upload ----
+function renderPrint(w){
+  w = w || 3200;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = Math.round(w * PIECE_H / PIECE_W);
+  render(c.getContext('2d'), c.width, c.height, true);
+  return c;
+}
+function renderPreview(){
+  const c = document.createElement('canvas');
+  c.width = 700; c.height = Math.round(700 * PIECE_H / PIECE_W);
+  render(c.getContext('2d'), c.width, c.height, false);
+  return c;
+}
+function canvasBlob(c){ return new Promise(res => c.toBlob(res, 'image/webp', 0.95)); }
+function renderSidePrint(which, w){
+  if (which === side) return renderPrint(w);
+  const cur = snapSide();
+  applySide(sideStash[which] || { layers: [], bgColor: '', bgPhoto: null });
+  const c = renderPrint(w);
+  applySide(cur);
+  return c;
+}
+async function uploadDesign(draft){
+  if (side !== 'front') setSide('front');
+  const fd = new FormData();
+  fd.append('print', await canvasBlob(renderPrint(draft ? 1600 : 3200)), 'print.webp');
+  fd.append('preview', await canvasBlob(renderPreview()), 'preview.webp');
+  if (backEnabled){
+    fd.append('print_back', await canvasBlob(renderSidePrint('back', draft ? 1600 : 3200)), 'back.webp');
+  }
+  fd.append('project', JSON.stringify(serialize()));
+  if (draftId) fd.append('design_id', draftId);
+  const r = await fetch('/api/lighter-design-upload', { method: 'POST', body: fd });
+  const j = await r.json();
+  if (!r.ok || !j.design_id) throw new Error(j.error || 'upload failed');
+  draftId = j.design_id;
+  noteDesign(draftId);
+  return j;
+}
+// ---- my designs: keep the customer's last 5 designs (their server draft
+// codes, in this browser) so they can start a new design and jump back to
+// an earlier one instead of deleting (Antonio, 2026-11-29). ----
+let designList = [];
+try { designList = JSON.parse(localStorage.getItem('adn_lighter_designs') || '[]'); if (!Array.isArray(designList)) designList = []; } catch (e){ designList = []; }
+function noteDesign(code){
+  if (!code) return;
+  // Designs stay put in creation order (Antonio, 2026-11-29): opening one
+  // never moves it. A new design appends at the end; past 5, the oldest
+  // drops off.
+  if (!designList.includes(code)){
+    designList = [...designList, code].slice(-5);
+    try { localStorage.setItem('adn_lighter_designs', JSON.stringify(designList)); } catch (e){}
+  }
+  renderDesignBar();
+}
+let _designBarSig = '';
+function renderDesignBar(){
+  const bar = $('designThumbs'); if (!bar) return;
+  // The draft auto-save re-notes the current design every few seconds;
+  // rebuilding the thumbnails each time made clicks land on replaced
+  // elements and the images flicker. Only rebuild when something changed.
+  const sig = designList.join(',') + '|' + draftId;
+  if (sig === _designBarSig) return;
+  _designBarSig = sig;
+  bar.innerHTML = '';
+  designList.forEach((code, i) => {
+    const active = code === draftId;
+    const b = document.createElement('button');
+    b.type = 'button'; b.title = active ? 'This design is open' : 'Open this design';
+    b.style.cssText = 'position:relative; padding:2px; border-radius:10px; background:#fff; cursor:pointer; line-height:0; border:2px solid ' + (active ? '#b98a1c' : '#ddd');
+    const img = document.createElement('img');
+    img.src = '/lighter_designs/lig_' + code + '_prev.png'; img.alt = 'Design ' + (i + 1);
+    img.style.cssText = 'width:60px; height:60px; object-fit:contain; border-radius:8px; pointer-events:none; display:block;';
+    b.appendChild(img);
+    const del = document.createElement('span');
+    del.textContent = '×'; del.title = 'Delete this design';
+    del.style.cssText = 'position:absolute; top:-7px; right:-7px; width:19px; height:19px; border-radius:50%; background:#b3261e; color:#fff; font-size:13px; font-weight:700; line-height:19px; text-align:center; cursor:pointer; pointer-events:auto; box-shadow:0 1px 4px rgba(0,0,0,.25);';
+    del.onclick = e => { e.stopPropagation(); deleteDesign(code); };
+    b.appendChild(del);
+    if (active){
+      const tag = document.createElement('span');
+      tag.textContent = 'Open';
+      tag.style.cssText = 'position:absolute; left:50%; transform:translateX(-50%); bottom:-7px; background:#b98a1c; color:#fff; font-size:9px; font-weight:700; padding:1px 6px; border-radius:7px; pointer-events:none;';
+      b.appendChild(tag);
+      b.style.marginBottom = '7px';
+    }
+    b.onclick = () => switchDesign(code);
+    bar.appendChild(b);
+  });
+}
+async function switchDesign(code){
+  if (code === draftId){ setStatus('That design is already open.'); return; }
+  setStatus('<span class="spin"></span> Loading that design...');
+  try {
+    const r = await fetch('/api/lighter-project/' + encodeURIComponent(code));
+    if (!r.ok) throw new Error('not found');
+    await deserialize(await r.json());
+    draftId = code; needsServerSave = false;
+    history = []; redoStack = []; pushHistory();
+    noteDesign(code);
+    setStatus('Design ' + code + ' loaded.');
+  } catch (e){ setStatus('Could not load that design. It may have been removed.'); }
+}
+async function startFresh(){
+  draftId = null; needsServerSave = false;
+  await deserialize({ v: 2, method: 'print', finish: 'chrome', backEnabled: false, bgColor: '', bgPhoto: null, layers: [] });
+  backEnabled = false; $('backToggle').checked = false;
+  history = []; redoStack = []; pushHistory();
+  syncMethodUI(); renderDesignBar(); autosave();
+}
+async function deleteDesign(code){
+  if (!confirm('Delete this design for good? This cannot be undone.')) return;
+  try { await fetch('/api/lighter-design-delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ design_id: code }) }); } catch (e){}
+  designList = designList.filter(c => c !== code);
+  try { localStorage.setItem('adn_lighter_designs', JSON.stringify(designList)); } catch (e){}
+  if (code === draftId){ await startFresh(); setStatus('Design deleted. Fresh blank lighter.'); }
+  else { renderDesignBar(); setStatus('Design deleted.'); }
+}
+$('newDesignBtn').onclick = async () => {
+  if (hasContent()){
+    if (!draftId){
+      // Not on the server yet: save it first so it is not lost.
+      setStatus('<span class="spin"></span> Saving this design first...');
+      try { await uploadDesign(true); } catch (e){ setStatus('Could not save this design. Check your connection, then try New design again.'); return; }
+    }
+    noteDesign(draftId);
+  }
+  await startFresh();
+  setStatus('Fresh blank lighter. Your other designs are at the bottom under My designs.');
+};
+// ---- server auto-save: as soon as a design has content, keep a draft on
+// the server under one code, so the shop can find it if the customer
+// loses it (see the privacy note on this page). ----
+let draftId = null, needsServerSave = false, serverSaving = false, cartSaving = false;
+function hasContent(){ const s = serialize(); return s.layers.length > 0 || !!s.bgPhoto || !!s.bgColor || !!(s.back && (s.back.layers.length || s.back.bgPhoto || s.back.bgColor)); }
+async function draftSave(){
+  if (serverSaving || cartSaving || !hasContent()) return;
+  serverSaving = true;
+  try {
+    const j = await uploadDesign(true);
+    needsServerSave = false;
+    $('saveInfo').innerHTML = 'Draft auto-saved. Your design code is <strong>' + j.design_id + '</strong>. ' +
+      'Reopen it anytime here: <a href="' + location.origin + '/cl?p=' + j.design_id + '">' +
+      location.origin + '/cl?p=' + j.design_id + '</a>. Lost it? Contact us with the date you made it and we can find it.';
+  } catch (e){ /* stay quiet, the next change retries */ }
+  serverSaving = false;
+}
+setInterval(() => { if (needsServerSave) draftSave(); }, 5000);
+$('saveBtn').onclick = async () => {
+  if (!layers.length && !bgPhoto && !bgColor){ setStatus('Add something to the lighter first.'); return; }
+  setStatus('<span class="spin"></span> Saving your design...');
+  try {
+    const j = await uploadDesign();
+    const link = location.origin + '/cl?p=' + j.design_id;
+    $('saveInfo').innerHTML = 'Your design code is <strong>' + j.design_id + '</strong>. Reopen it anytime here: <a href="' + link + '">' + link + '</a>';
+    setStatus('Saved. Your code is ' + j.design_id + '.');
+  } catch (err){ console.error(err); setStatus('Could not save just now. Check your connection and try again.'); }
+};
+$('dlBtn').onclick = () => {
+  const a = document.createElement('a');
+  a.download = 'my-lighter.png'; a.href = renderPrint().toDataURL('image/png'); a.click();
+};
+$('addCart').onclick = async () => {
+  if (!layers.length && !bgPhoto && !bgColor){ setStatus('Add something to the lighter first.'); return; }
+  if (!window.adnCart){ setStatus('The cart is still loading, try again in a second.'); return; }
+  const btn = $('addCart'); btn.disabled = true;
+  cartSaving = true;
+  setStatus('<span class="spin"></span> Preparing your design at full size...');
+  const slowTimer = setTimeout(() => setStatus('<span class="spin"></span> Still saving, full-size designs can take a moment. Keep this tab open...'), 12000);
+  try {
+    await new Promise(r => setTimeout(r, 40));
+    setStatus('<span class="spin"></span> Saving your design and adding it to the cart...');
+    const j = await uploadDesign();
+    const qty = parseInt($('qtySel').value, 10);
+    window.adnCart.add({
+      pid: 'lighter-custom', name: 'Custom Holy Lighter',
+      img: j.preview_url, qty: qty, unit_cents: unitCents(), add_cents: 0,
+      design: 'Custom lig_' + j.design_id,
+      size: method === 'print' ? 'UV Print' : 'Laser Engraved',
+      engraving: 'Method: ' + (method === 'print' ? 'UV print, full colour' : 'Laser engraved') +
+        '; Finish: ' + finish +
+        (backEnabled ? '; Back design: yes' : ''),
+      saint: '', color: finish, initials: '', base: '',
+      sides: JSON.stringify({ back: backEnabled })
+    });
+    setStatus('Added to your cart: ' + qty + ' custom lighter' + (qty > 1 ? 's' : '') + ', ' + (method === 'print' ? 'UV print' : 'laser engraved') + ', ' + finish + '. Open the cart to check out.');
+    window.adnCart.open();
+  } catch (err){ console.error(err); setStatus('Could not save the design just now. Check your connection and try again.'); }
+  clearTimeout(slowTimer);
+  cartSaving = false;
+  btn.disabled = false;
+};
+
+// ---- start: ?p= project, else browser autosave ----
+(async () => {
+  pushHistory();
+  const p = new URLSearchParams(location.search).get('p');
+  if (p && /^[0-9a-f]{10}$/.test(p)) draftId = p;
+  if (p){
+    try {
+      const r = await fetch('/api/lighter-project/' + encodeURIComponent(p));
+      if (r.ok){ await deserialize(await r.json()); pushHistory(); noteDesign(p); setStatus('Design ' + p + ' loaded.'); draw(); return; }
+    } catch (e){}
+    setStatus('That design code was not found. Starting blank.');
+  } else {
+    try {
+      const saved = localStorage.getItem('adn_lighter_project');
+      if (saved){ await deserialize(JSON.parse(saved)); pushHistory(); }
+    } catch (e){}
+  }
+  syncBgUI(); syncMethodUI(); renderDesignBar(); draw();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => draw());
+})();
+</script>
+<script src="/cart.js"></script>
+</body>
+</html>

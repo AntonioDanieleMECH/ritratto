@@ -67,6 +67,8 @@ KEYCHAIN_DESIGN_DIR = os.path.join(DATA_DIR, "keychain_designs")
 # Customer ornament designs (2026-11-28, Antonio): same persistent-disk
 # rule as keychain designs — never under static/, deploys wipe that.
 ORNAMENT_DESIGN_DIR = os.path.join(DATA_DIR, "ornament_designs")
+# Customer custom-lighter designs (2026-11-30, Antonio): same rule.
+LIGHTER_DESIGN_DIR = os.path.join(DATA_DIR, "lighter_designs")
 # Photos from the manual-mockup request box on the keychain page: also on
 # the persistent disk, served by an explicit route below.
 MANUAL_REQ_DIR = os.path.join(DATA_DIR, "manual_requests")
@@ -81,6 +83,7 @@ os.makedirs(LAMP_UPLOAD_DIR, exist_ok=True)
 os.makedirs(DESIGN_UPLOAD_DIR, exist_ok=True)
 os.makedirs(KEYCHAIN_DESIGN_DIR, exist_ok=True)
 os.makedirs(ORNAMENT_DESIGN_DIR, exist_ok=True)
+os.makedirs(LIGHTER_DESIGN_DIR, exist_ok=True)
 os.makedirs(MANUAL_REQ_DIR, exist_ok=True)
 os.makedirs(REVIEW_PHOTO_DIR, exist_ok=True)
 try:
@@ -1171,6 +1174,26 @@ def seed():
         "UPDATE products SET description=?, description_fr=? WHERE id='ornament-custom'",
         ('Design your own 90 mm Christmas bauble: add photos, text and shapes on the real ornament template, then choose transparent acrylic ($15.00) or a plastic bauble in white, red or green ($10.00, optional printed back +$3.00). Same design in quantity: 4-9 at $13.50 / $9.00 each, 10-19 at $12.00 / $8.00 each; for 20 or more, contact us for a batch price. Made in Montreal.',
          "Créez votre propre boule de Noël de 90 mm : ajoutez photos, texte et formes sur le vrai modèle d'ornement, puis choisissez l'acrylique transparent (15,00 $) ou la boule en plastique blanc, rouge ou vert (10,00 $, dos imprimé en option +3,00 $). Le même design en quantité : 4 à 9 à 13,50 $ / 9,00 $ chacun, 10 à 19 à 12,00 $ / 8,00 $ chacun; pour 20 ou plus, contactez-nous pour un prix de lot. Fait à Montréal."))
+    # Custom holy lighter designer (2026-11-30, Antonio): the
+    # /custom-lighter.html page (/cl), modelled on the ornament designer.
+    # The customer designs the face of a Zippo-style lighter and picks UV
+    # print in full colour ($29.99) or laser engraving ($24.99, the saint
+    # edition price); a back design is +$5.00 either way. Method is priced
+    # server-side in both checkouts; the finish (chrome/blue/black) rides
+    # in the cart colour field and draws on the shared lighter-blanks
+    # pool (stock_pool set in the pool migration below).
+    if not conn.execute("SELECT id FROM products WHERE id='lighter-custom'").fetchone():
+        conn.execute(
+            "INSERT INTO products (id, name, name_fr, price_cents, photo, "
+            "description, description_fr, story, story_fr, depts, "
+            "stock, preorder, preorder_ship_date, engravable, purchasable, custom_link, "
+            "active, sort, created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            ('lighter-custom', 'Custom Holy Lighter', 'Briquet saint personnalisé', 2999,
+             '/img/products/lighter-religious-crucifix.jpg',
+             'Design your own holy lighter on our real template: add photos, text and symbols, choose UV print in full colour ($29.99) or laser engraving ($24.99), in chrome, blue or black, with an optional design on the back (+$5.00). Same design in quantity: 4-9 at $26.99 / $22.49 each, 10-19 at $23.99 / $19.99 each; for 20 or more, contact us for a batch price. Made in Montreal.',
+             "Créez votre propre briquet saint sur notre vrai modèle : ajoutez photos, texte et symboles, choisissez l'impression UV en couleur (29,99 $) ou la gravure au laser (24,99 $), en chrome, bleu ou noir, avec un design au dos en option (+5,00 $). Le même design en quantité : 4 à 9 à 26,99 $ / 22,49 $ chacun, 10 à 19 à 23,99 $ / 19,99 $ chacun; pour 20 ou plus, contactez-nous pour un prix de lot. Fait à Montréal.",
+             '', '', json.dumps(["religious"]),
+             None, 0, "", 0, 1, "/custom-lighter.html", 1, 5, now_iso()))
     # Two stained glass Nativity ornaments (2026-11-29, Antonio): his real
     # printed designs sold as finished products, $15.00 each, with his real
     # photos of the printed ornaments (no generated product shots).
@@ -2047,7 +2070,7 @@ def seed():
             "INSERT OR IGNORE INTO variant_stock (pool, color, stock) VALUES (?,?,?)",
             (LIGHTER_POOL, _color, _n))
     conn.execute(
-        "UPDATE products SET stock_pool=? WHERE id IN ('custom-lighter','holy-lighter')",
+        "UPDATE products SET stock_pool=? WHERE id IN ('custom-lighter','holy-lighter','lighter-custom')",
         (LIGHTER_POOL,))
     # Creator code for The Simple Catholic (Antonio 2026-10-22): 20% off for
     # his followers, 15% commission. PRIVATE — created here only; it is never
@@ -2425,6 +2448,7 @@ def sacred_shell(title, description, body, lang="fr", theme="sacred", active="",
         nav_items = [("/keychains", "Porte-clés" if lang == "fr" else "Saint keychains", ""),
                      ("/ck", "Porte-clés photo · Bêta" if lang == "fr" else "Photo keychains · Beta", ""),
                      ("/co", "Ornement · Bêta" if lang == "fr" else "Ornament · Beta", ""),
+                     ("/cl", "Briquet · Bêta" if lang == "fr" else "Lighter · Beta", ""),
                      ("/shop.html", "Lampes" if lang == "fr" else "Lamps", ""),
                      ("/#saints", "Par saint" if lang == "fr" else "By saint", ""),
                      ("/#cadeaux", "Cadeaux" if lang == "fr" else "Gifts", ""),
@@ -2711,6 +2735,21 @@ def home_page(lang):
         'border-radius:14px;padding:22px 24px">'
         f'<h2 style="margin-top:0">{h(co_h)}</h2><p>{h(co_d)}</p>'
         f'<p><a class="btn btn-gold" href="/co">{h(co_b)}</a></p></div></section>')
+    # Custom holy lighter designer (2026-11-30, Antonio): same gold box
+    # treatment, right under the ornament one.
+    cl_h = ("Ton propre briquet saint, sur notre vrai modèle" if lang == "fr"
+            else "Your own holy lighter, on our real template")
+    cl_d = ("Ajoute photos, texte et symboles sur le briquet style Zippo que nous "
+            "fabriquons, imprimé UV en couleur ou gravé au laser, en chrome, bleu "
+            "ou noir. (Bêta)" if lang == "fr" else
+            "Add photos, text and symbols on the Zippo-style lighter we make, "
+            "UV printed in full colour or laser engraved, in chrome, blue or black. (Beta)")
+    cl_b = "Créer mon briquet" if lang == "fr" else "Create my lighter"
+    parts.append(
+        '<section class="section"><div style="border:2px solid #b98a1c;background:#fbf3df;color:#241f16;'
+        'border-radius:14px;padding:22px 24px">'
+        f'<h2 style="margin-top:0">{h(cl_h)}</h2><p>{h(cl_d)}</p>'
+        f'<p><a class="btn btn-gold" href="/cl">{h(cl_b)}</a></p></div></section>')
 
     parts.append(_saint_suggest_section(lang))
     # by saint
@@ -3648,6 +3687,16 @@ def co_short():
     track_visit("/co")
     qs = request.query_string.decode("utf-8", "ignore")
     return redirect("/custom-ornament.html" + (("?" + qs) if qs else ""), code=302)
+
+
+@app.route("/cl")
+def cl_short():
+    """Short link for the custom holy lighter designer:
+    adncreations.ca/cl (Antonio, 2026-11-30). A ?p=<design code> query
+    is preserved so a saved project link reopens the design."""
+    track_visit("/cl")
+    qs = request.query_string.decode("utf-8", "ignore")
+    return redirect("/custom-lighter.html" + (("?" + qs) if qs else ""), code=302)
 
 
 @app.route("/keychains")
@@ -4877,6 +4926,20 @@ def api_checkout():
                                need_back=orn_back_added(data.get("sides")))
         if _de:
             return jsonify({"error": _de}), 400
+    if pid == CUSTOM_LIG_PID:
+        # Custom lighters: the uploaded design files must exist
+        # (Antonio, 2026-11-30). Method price is derived server-side.
+        try:
+            qty = int(data.get("qty") or 0)
+        except (TypeError, ValueError):
+            qty = 0
+        _qe = orn_qty_error(qty, lang)
+        if _qe:
+            return jsonify({"error": _qe}), 400
+        _de = lig_design_error((data.get("design") or ""), lang,
+                               need_back=orn_back_added(data.get("sides")))
+        if _de:
+            return jsonify({"error": _de}), 400
     engraving = (data.get("engraving_text") or "").strip()[:200]
     design = (data.get("design") or "").strip()[:60]
     saint = (data.get("saint") or "").strip()[:40]
@@ -4931,6 +4994,13 @@ def api_checkout():
         amount = orn_unit_cents(size, qty) * qty  # backing price + staircase, server-side
         if orn_back_added(data.get("sides")):
             amount += ORN_BACK_CENTS * qty  # printed back design, +$3 each
+    elif pid == CUSTOM_LIG_PID:
+        _qe = orn_qty_error(qty, lang)
+        if _qe:
+            return jsonify({"error": _qe}), 400
+        amount = lig_unit_cents(size, qty) * qty  # method price + staircase, server-side
+        if orn_back_added(data.get("sides")):
+            amount += LIG_BACK_CENTS * qty  # back design, +$5 each
     elif pid == CUSTOM_KC_PID:
         amount = kc_custom_unit_cents(qty, size) * qty  # tiered + size, not the crew ladder
         _bn = kc_back_name(data.get("sides"))
@@ -5088,6 +5158,18 @@ def api_cart_checkout():
                                    need_back=orn_back_added(it.get("sides")))
             if _de:
                 return jsonify({"error": _de}), 400
+        if pid == CUSTOM_LIG_PID:
+            try:
+                qty = int(it.get("qty") or 0)
+            except (TypeError, ValueError):
+                qty = 0
+            _qe = orn_qty_error(qty, lang)
+            if _qe:
+                return jsonify({"error": _qe}), 400
+            _de = lig_design_error((it.get("design") or ""), lang,
+                                   need_back=orn_back_added(it.get("sides")))
+            if _de:
+                return jsonify({"error": _de}), 400
         engraving = (it.get("engraving_text") or "").strip()[:200]
         design = (it.get("design") or "").strip()[:60]
         saint = (it.get("saint") or "").strip()[:40]
@@ -5140,6 +5222,13 @@ def api_cart_checkout():
             line_amount = orn_unit_cents(size, qty) * qty  # backing price + staircase, server-side
             if orn_back_added(it.get("sides")):
                 line_amount += ORN_BACK_CENTS * qty  # printed back design, +$3 each
+        elif pid == CUSTOM_LIG_PID:
+            _qe = orn_qty_error(qty, lang)
+            if _qe:
+                return jsonify({"error": _qe}), 400
+            line_amount = lig_unit_cents(size, qty) * qty  # method price + staircase, server-side
+            if orn_back_added(it.get("sides")):
+                line_amount += LIG_BACK_CENTS * qty  # back design, +$5 each
         elif pid == CUSTOM_KC_PID:
             line_amount = kc_custom_unit_cents(qty, size) * qty  # tiered + size, not the crew ladder
             _bn = kc_back_name(it.get("sides"))
@@ -6231,6 +6320,188 @@ def ornament_project_get(did):
         return Response(f.read(), mimetype="application/json")
 
 
+# ---- Custom holy lighter designer (2026-11-30, Antonio) ----
+# Mirrors the ornament designer above: the /custom-lighter.html page (/cl)
+# designs the face of a Zippo-style lighter. Method rides in the line's
+# size field ('UV Print' $29.99 / 'Laser Engraved' $24.99), the finish in
+# the colour field (shared lighter-blanks pool), and a back design rides
+# in sides as {"back": true} (+$5.00, either method).
+CUSTOM_LIG_PID = "lighter-custom"
+LIG_PRINT_CENTS = 2999     # UV print, full colour
+LIG_ENGRAVE_CENTS = 2499   # laser engraved (the saint edition price)
+LIG_BACK_CENTS = 500       # printed/engraved back design (Antonio, 2026-11-30)
+
+
+@app.route("/lighter_designs/<path:fname>")
+def lighter_design_file(fname):
+    """Serve a saved custom-lighter design (print / preview) from the
+    persistent disk. Basename only, no traversal."""
+    return send_from_directory(LIGHTER_DESIGN_DIR, os.path.basename(fname))
+
+
+def lig_design_error(design, lang, need_back=False):
+    """A custom lighter order is useless without its design files. The
+    designer page uploads print + preview + project first and puts the id
+    in the line's design field as 'Custom lig_<id>'. A paid back design
+    also needs its back print file."""
+    m = re.search(r"lig_([0-9a-f]{10})", design or "")
+    if not m:
+        return ("Missing lighter design. Go back to the designer and add it again."
+                if lang == "en" else
+                "Design du briquet manquant. Retournez au designer et ajoutez-le à nouveau.")
+    did = m.group(1)
+    suffixes = ["_print.png", "_prev.png", "_project.json"]
+    if need_back:
+        suffixes.append("_back.png")
+    for suffix in suffixes:
+        if not os.path.isfile(os.path.join(LIGHTER_DESIGN_DIR, "lig_" + did + suffix)):
+            return ("Missing lighter design. Go back to the designer and add it again."
+                    if lang == "en" else
+                    "Design du briquet manquant. Retournez au designer et ajoutez-le à nouveau.")
+    return None
+
+
+def lig_unit_cents(size_raw, qty=1):
+    """Method rides in the line's size field: 'Laser Engraved' = $24.99,
+    anything else (default 'UV Print') = $29.99. Same-design staircase
+    as the ornaments: 4-9 units -10%, 10-19 units -20%; 20+ is refused
+    by orn_qty_error so the customer contacts us instead."""
+    base = LIG_ENGRAVE_CENTS if (size_raw or "").strip() == "Laser Engraved" else LIG_PRINT_CENTS
+    if qty >= 10:
+        return base * 80 // 100
+    if qty >= 4:
+        return base * 90 // 100
+    return base
+
+
+@app.route("/api/lighter-design-upload", methods=["POST"])
+def lighter_design_upload():
+    """Save one custom lighter design: the full-res print PNG, a preview
+    and the editable project JSON, under one design id."""
+    prt = request.files.get("print")
+    prev = request.files.get("preview")
+    project = (request.form.get("project") or "").strip()
+    if not prt or not prev or not project:
+        return jsonify({"error": "missing files"}), 400
+    if len(project) > 12_000_000:
+        return jsonify({"error": "project too large"}), 400
+    try:
+        json.loads(project)
+    except ValueError:
+        return jsonify({"error": "bad project data"}), 400
+    _want = (request.form.get("design_id") or "").strip()
+    did = _want if re.fullmatch(r"[0-9a-f]{10}", _want) else uuid.uuid4().hex[:10]
+    try:
+        im = Image.open(prt.stream)
+        if max(im.size) > 3400:
+            im.thumbnail((3400, 3400), Image.LANCZOS)
+        im.save(os.path.join(LIGHTER_DESIGN_DIR, f"lig_{did}_print.png"), "PNG")
+        pv = Image.open(prev.stream)
+        pv.thumbnail((900, 900), Image.LANCZOS)
+        pv.save(os.path.join(LIGHTER_DESIGN_DIR, f"lig_{did}_prev.png"), "PNG")
+        back = request.files.get("print_back")
+        if back:
+            bk = Image.open(back.stream)
+            if max(bk.size) > 3400:
+                bk.thumbnail((3400, 3400), Image.LANCZOS)
+            bk.save(os.path.join(LIGHTER_DESIGN_DIR, f"lig_{did}_back.png"), "PNG")
+        with open(os.path.join(LIGHTER_DESIGN_DIR, f"lig_{did}_project.json"), "w", encoding="utf-8") as f:
+            f.write(project)
+    except Exception:
+        return jsonify({"error": "could not read those images"}), 400
+    return jsonify({"design_id": did,
+                    "preview_url": f"/lighter_designs/lig_{did}_prev.png",
+                    "print_url": f"/lighter_designs/lig_{did}_print.png"})
+
+
+@app.route("/admin/lighter-designs")
+def admin_lighter_designs():
+    """Every saved custom lighter design, drafts included: the designer
+    auto-saves as customers work, so if someone loses their design he can
+    find it here by date/preview and send them the reopen link, or pull
+    the print file himself."""
+    if not admin_ok():
+        return redirect("/admin/login")
+    import glob as _glob
+    entries = []
+    for pj in _glob.glob(os.path.join(LIGHTER_DESIGN_DIR, "lig_*_project.json")):
+        m = re.search(r"lig_([0-9a-f]{10})_project\.json$", pj)
+        if not m:
+            continue
+        did = m.group(1)
+        method, finish, n_layers = "", "", None
+        try:
+            with open(pj, encoding="utf-8") as f:
+                _d = json.load(f)
+            method = _d.get("method") or ""
+            finish = _d.get("finish") or ""
+            n_layers = len(_d.get("layers") or [])
+        except Exception:
+            pass
+        entries.append({"did": did, "mtime": os.path.getmtime(pj),
+                        "method": method, "finish": finish, "n": n_layers})
+    entries.sort(key=lambda e: e["mtime"], reverse=True)
+    entries = entries[:200]
+    cards = []
+    for e in entries:
+        when = datetime.fromtimestamp(e["mtime"]).strftime("%Y-%m-%d %H:%M")
+        meta = when + (f" · {e['method']}" if e["method"] else "") + \
+            (f" · {e['finish']}" if e["finish"] else "") + \
+            (f" · {e['n']} item(s)" if e["n"] is not None else "")
+        cards.append(
+            '<div style="display:inline-block;vertical-align:top;width:190px;margin:0 12px 18px 0;'
+            'border:1px solid #e6dfd2;border-radius:10px;padding:10px;background:#fff">'
+            f'<img src="/lighter_designs/lig_{e["did"]}_prev.png" alt="" '
+            'style="width:100%;height:auto;background:repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 0 0/16px 16px;border-radius:6px">'
+            f'<div style="font-size:12.5px;margin-top:8px"><strong>{e["did"]}</strong><br>{h(meta)}</div>'
+            '<div style="font-size:12.5px;margin-top:6px;line-height:1.7">'
+            f'<a href="/lighter_designs/lig_{e["did"]}_print.png" target="_blank">Print file</a> · '
+            f'<a href="/api/lighter-project/{e["did"]}" target="_blank">Project</a>'
+            + (f' · <a href="/lighter_designs/lig_{e["did"]}_back.png" target="_blank">Back print</a>'
+               if os.path.isfile(os.path.join(LIGHTER_DESIGN_DIR, f'lig_{e["did"]}_back.png')) else '')
+            + '<br>'
+            f'<a href="/cl?p={e["did"]}" target="_blank">Reopen in designer</a></div></div>')
+    body = ('<div class="admin-wrap"><p class="kicker">ADN Creations</p>'
+            '<h1>Lighter designs</h1>'
+            '<p class="muted">Every design saved in the custom lighter designer, '
+            'including drafts people never ordered (it auto-saves as they work). '
+            'Newest first. If a customer loses theirs, find it here and send them '
+            'the "Reopen in designer" link. <a href="/admin/">Back to admin</a></p>'
+            + ("".join(cards) if cards else '<p>No lighter designs saved yet.</p>')
+            + '</div>')
+    return shell("Lighter designs", "Saved custom lighter designs and drafts.", body)
+
+
+@app.route("/api/lighter-design-delete", methods=["POST"])
+def lighter_design_delete():
+    """Delete a saved lighter design and its files (customer-facing, from
+    the designer's My designs list; the 10-hex code is the credential,
+    same as the reopen link)."""
+    data = request.get_json(force=True, silent=True) or {}
+    did = (data.get("design_id") or "").strip()
+    if not re.fullmatch(r"[0-9a-f]{10}", did):
+        return jsonify({"error": "bad design id"}), 400
+    for suffix in ("_print.png", "_prev.png", "_project.json", "_back.png"):
+        try:
+            os.remove(os.path.join(LIGHTER_DESIGN_DIR, "lig_" + did + suffix))
+        except OSError:
+            pass
+    return jsonify({"ok": True})
+
+
+@app.route("/api/lighter-project/<did>")
+def lighter_project_get(did):
+    """Return a saved lighter project JSON so the designer can reopen it
+    from a shared link (/cl?p=<did>)."""
+    if not re.fullmatch(r"[0-9a-f]{10}", did or ""):
+        return jsonify({"error": "bad id"}), 400
+    path = os.path.join(LIGHTER_DESIGN_DIR, f"lig_{did}_project.json")
+    if not os.path.isfile(path):
+        return jsonify({"error": "not found"}), 404
+    with open(path, encoding="utf-8") as f:
+        return Response(f.read(), mimetype="application/json")
+
+
 @app.route("/api/keychain-manual-request", methods=["POST"])
 def keychain_manual_request():
     """Manual mockup request from the box at the bottom of the custom
@@ -6672,7 +6943,7 @@ def admin_page():
 <div class="admin-wrap">
 <p class="kicker">ADN Creations</p>
 <h1>Store admin</h1>
-<p class="muted">Manage products, preorders, announcements, work-in-progress updates, and orders. Changes go live immediately. <a href="/admin/analytics">Visitor analytics</a> · <a href="/admin/ornament-designs">Ornament designs</a> · <a href="/api/admin/contact-messages">Contact messages</a> · <a href="/admin/site-text">Site text</a> · <a href="/admin/logout">Log out</a></p>
+<p class="muted">Manage products, preorders, announcements, work-in-progress updates, and orders. Changes go live immediately. <a href="/admin/analytics">Visitor analytics</a> · <a href="/admin/ornament-designs">Ornament designs</a> · <a href="/admin/lighter-designs">Lighter designs</a> · <a href="/api/admin/contact-messages">Contact messages</a> · <a href="/admin/site-text">Site text</a> · <a href="/admin/logout">Log out</a></p>
 
 <div class="admin-card">
 <h2>Products</h2>
