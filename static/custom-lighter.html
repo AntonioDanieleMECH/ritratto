@@ -29,6 +29,12 @@
   .examples p { font-size:11px; margin:6px 0 0; line-height:1.3; color:#555; }
   .examples figure { margin:0 0 8px; background:#fff; border:1px solid #e6dfd2; border-radius:9px; overflow:hidden; cursor:pointer; }
   .examples figure:hover { border-color:#b98a1c; }
+  .desgrid { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-top:6px; }
+  .desgrid button { background:#fff; border:1px solid #ddd; border-radius:8px; padding:4px; cursor:pointer; font:inherit; }
+  .desgrid button:hover { border-color:#b98a1c; }
+  .desgrid img { width:100%; height:52px; object-fit:contain; display:block; }
+  .desgrid span { display:block; font-size:9.5px; color:#555; margin-top:2px; line-height:1.15; }
+  .deshead { margin-top:12px; font-size:12px; font-weight:700; letter-spacing:.06em; color:#8a6d1f; text-transform:uppercase; }
   .examples img { width:100%; height:104px; object-fit:contain; background:#fff; display:block;
     background:repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 0 0/14px 14px; }
   .examples figcaption { padding:4px 6px; font-size:10.5px; line-height:1.2; font-weight:600; }
@@ -224,6 +230,9 @@
       <button data-shape="cross">Cross</button>
       <button data-shape="circle">Circle</button>
     </div>
+
+    <div style="margin-top:14px; font-size:13px; color:#555;">Designs — tap to add one to your lighter:</div>
+    <div id="desGroups"></div>
 
     <div style="margin-top:14px; font-size:13px; color:#555;">Background colour (printed behind your design):</div>
     <div class="swatches" id="bgSwatches" style="margin-top:6px;">
@@ -994,6 +1003,81 @@ $('file').addEventListener('change', () => {
   $('file').value = '';
 });
 $('addText').onclick = addTextLayer;
+
+// ---- holy design library (Antonio, 2026-11-30): the same approved
+// artwork as the Holy Lighter picker (HOLY_TEMPLATE_GROUPS in server.py).
+// The files are black line art on white; the white is knocked out to
+// transparency when a design is added, so the art sits on the metal.
+const DESIGNS = [
+  { group: 'Saints', items: [
+    ['Crucifix', '/img/templates/crucifix.png', 17, 34],
+    ['Virgin Mary', '/img/templates/virgin-mary.png', 30, 30],
+    ['Carlo Acutis', '/img/templates/carlo-acutis.png', 30, 30],
+    ['Saint Joseph', '/img/templates/saint-joseph.png', 30, 30],
+    ['Saint Teresa of Avila', '/img/templates/saint-teresa-avila.png', 30, 30]] },
+  { group: 'Symbols', items: [
+    ['Cross', '/img/templates/cross.png', 26, 26],
+    ['Ichthys', '/img/templates/ichthys.png', 30, 30],
+    ['Chi Rho', '/img/templates/chi-rho.png', 26, 26],
+    ['Lamb of God', '/img/templates/lamb-of-god.png', 30, 20]] },
+  { group: 'Bible passages', items: [
+    ['Be Not Afraid — Isaiah 41:10', '/img/templates/verse-be-not-afraid-vertical.png', 21.3, 32],
+    ['Philippians 4:13', '/img/templates/verse-philippians-vertical.png', 21.3, 32]] },
+];
+const knockoutCache = {};
+function knockoutWhite(url){
+  if (knockoutCache[url]) return Promise.resolve(knockoutCache[url]);
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const x = c.getContext('2d');
+        x.drawImage(img, 0, 0);
+        const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+        for (let i = 0; i < p.length; i += 4){
+          const lum = Math.min(p[i], p[i+1], p[i+2]);
+          p[i] = 0; p[i+1] = 0; p[i+2] = 0; p[i+3] = 255 - lum;
+        }
+        x.putImageData(d, 0, 0);
+        knockoutCache[url] = c.toDataURL('image/png');
+        res(knockoutCache[url]);
+      } catch(e){ rej(e); }
+    };
+    img.onerror = rej;
+    img.src = url;
+  });
+}
+async function addDesign(url, w, h){
+  try {
+    const src = await knockoutWhite(url);
+    layers.push({ kind:'photo', x:0, y:3, rot:0, aboveBorder:false, src, w, h, zoom:1, ox:0, oy:0, shape:'rect' });
+    selected = layers.length - 1;
+    afterChange('Design added. Drag it, resize it, make it yours.');
+  } catch(e){ showSave('Could not load that design. Check your connection and tap it again.'); }
+}
+(function buildDesigns(){
+  const host = $('desGroups'); if (!host) return;
+  DESIGNS.forEach(g => {
+    const head = document.createElement('div');
+    head.className = 'deshead'; head.textContent = g.group;
+    host.appendChild(head);
+    const grid = document.createElement('div');
+    grid.className = 'desgrid';
+    g.items.forEach(([name, url, w, h]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.title = name;
+      const im = document.createElement('img');
+      im.src = url; im.alt = name; im.loading = 'lazy';
+      const sp = document.createElement('span'); sp.textContent = name;
+      b.appendChild(im); b.appendChild(sp);
+      b.onclick = () => addDesign(url, w, h);
+      grid.appendChild(b);
+    });
+    host.appendChild(grid);
+  });
+})();
 document.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => addShapeLayer(b.dataset.shape));
 $('clearBtn').onclick = () => { layers = []; bgPhoto = null; bgColor = ''; selected = -1; syncBgUI(); afterChange('Cleared.'); };
 $('drawBtn').onclick = () => {
