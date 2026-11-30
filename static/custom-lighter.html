@@ -231,8 +231,10 @@
       <button data-shape="circle">Circle</button>
     </div>
 
-    <div style="margin-top:14px; font-size:13px; color:#555;">Designs — tap to add one to your lighter:</div>
-    <div id="desGroups"></div>
+    <details style="margin-top:14px;">
+      <summary style="font-size:13px; color:#555; cursor:pointer;">Designs — tap to open, then tap one to add it to your lighter</summary>
+      <div id="desGroups"></div>
+    </details>
 
     <div style="margin-top:14px; font-size:13px; color:#555;">Background colour (printed behind your design):</div>
     <div class="swatches" id="bgSwatches" style="margin-top:6px;">
@@ -1006,56 +1008,34 @@ $('addText').onclick = addTextLayer;
 
 // ---- holy design library (Antonio, 2026-11-30): the same approved
 // artwork as the Holy Lighter picker (HOLY_TEMPLATE_GROUPS in server.py).
-// The files are black line art on white; the white is knocked out to
-// transparency when a design is added, so the art sits on the metal.
+// The art files are black line art on white; pre-made transparent copies
+// live in /img/templates/clear/ so the art sits on the metal. The layer
+// is added exactly like an uploaded photo (img attached), so it renders
+// immediately — an earlier version pushed the layer without its img and
+// the preview stayed blank until a reload.
 const DESIGNS = [
   { group: 'Saints', items: [
-    ['Crucifix', '/img/templates/crucifix.png', 17, 34],
-    ['Virgin Mary', '/img/templates/virgin-mary.png', 30, 30],
-    ['Carlo Acutis', '/img/templates/carlo-acutis.png', 30, 30],
-    ['Saint Joseph', '/img/templates/saint-joseph.png', 30, 30],
-    ['Saint Teresa of Avila', '/img/templates/saint-teresa-avila.png', 30, 30]] },
+    ['Crucifix', 'crucifix', 17, 34],
+    ['Virgin Mary', 'virgin-mary', 30, 30],
+    ['Carlo Acutis', 'carlo-acutis', 30, 30],
+    ['Saint Joseph', 'saint-joseph', 30, 30],
+    ['Saint Teresa of Avila', 'saint-teresa-avila', 30, 30]] },
   { group: 'Symbols', items: [
-    ['Cross', '/img/templates/cross.png', 26, 26],
-    ['Ichthys', '/img/templates/ichthys.png', 30, 30],
-    ['Chi Rho', '/img/templates/chi-rho.png', 26, 26],
-    ['Lamb of God', '/img/templates/lamb-of-god.png', 30, 20]] },
+    ['Cross', 'cross', 26, 26],
+    ['Ichthys', 'ichthys', 30, 30],
+    ['Chi Rho', 'chi-rho', 26, 26],
+    ['Lamb of God', 'lamb-of-god', 30, 20]] },
   { group: 'Bible passages', items: [
-    ['Be Not Afraid — Isaiah 41:10', '/img/templates/verse-be-not-afraid-vertical.png', 21.3, 32],
-    ['Philippians 4:13', '/img/templates/verse-philippians-vertical.png', 21.3, 32]] },
+    ['Be Not Afraid — Isaiah 41:10', 'verse-be-not-afraid-vertical', 21.3, 32],
+    ['Philippians 4:13', 'verse-philippians-vertical', 21.3, 32]] },
 ];
-const knockoutCache = {};
-function knockoutWhite(url){
-  if (knockoutCache[url]) return Promise.resolve(knockoutCache[url]);
-  return new Promise((res, rej) => {
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const c = document.createElement('canvas');
-        c.width = img.naturalWidth; c.height = img.naturalHeight;
-        const x = c.getContext('2d');
-        x.drawImage(img, 0, 0);
-        const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
-        for (let i = 0; i < p.length; i += 4){
-          const lum = Math.min(p[i], p[i+1], p[i+2]);
-          p[i] = 0; p[i+1] = 0; p[i+2] = 0; p[i+3] = 255 - lum;
-        }
-        x.putImageData(d, 0, 0);
-        knockoutCache[url] = c.toDataURL('image/png');
-        res(knockoutCache[url]);
-      } catch(e){ rej(e); }
-    };
-    img.onerror = rej;
-    img.src = url;
-  });
-}
-async function addDesign(url, w, h){
-  try {
-    const src = await knockoutWhite(url);
-    layers.push({ kind:'photo', x:0, y:3, rot:0, aboveBorder:false, src, w, h, zoom:1, ox:0, oy:0, shape:'rect' });
-    selected = layers.length - 1;
-    afterChange('Design added. Drag it, resize it, make it yours.');
-  } catch(e){ showSave('Could not load that design. Check your connection and tap it again.'); }
+async function addDesign(base, w, h){
+  const url = '/img/templates/clear/' + base + '.png';
+  const img = await loadImg(url);
+  if (!img){ showSave('Could not load that design. Check your connection and tap it again.'); return; }
+  layers.push({ kind:'photo', img, src:url, x:0, y:3, w, h, rot:0, zoom:1, ox:0, oy:0, shape:'rect' });
+  selected = layers.length - 1;
+  afterChange('Design added. Drag it, resize it, make it yours.');
 }
 (function buildDesigns(){
   const host = $('desGroups'); if (!host) return;
@@ -1065,14 +1045,14 @@ async function addDesign(url, w, h){
     host.appendChild(head);
     const grid = document.createElement('div');
     grid.className = 'desgrid';
-    g.items.forEach(([name, url, w, h]) => {
+    g.items.forEach(([name, base, w, h]) => {
       const b = document.createElement('button');
       b.type = 'button'; b.title = name;
       const im = document.createElement('img');
-      im.src = url; im.alt = name; im.loading = 'lazy';
+      im.src = '/img/templates/thumbs/' + base + '-220.png'; im.alt = name; im.loading = 'lazy';
       const sp = document.createElement('span'); sp.textContent = name;
       b.appendChild(im); b.appendChild(sp);
-      b.onclick = () => addDesign(url, w, h);
+      b.onclick = () => addDesign(base, w, h);
       grid.appendChild(b);
     });
     host.appendChild(grid);
@@ -1157,6 +1137,21 @@ function TEMPLATES(){
         shape('cross', 0, -13, 15, '#b98a1c'),
         text('Your Name', 0, 6, 6.5, '#141210', BALOO, 0),
         text('John 3:16', 0, 15, 4.5, '#b98a1c', BALOO, 0),
+      ]) },
+    // Secular templates (Antonio, 2026-11-30), in the spirit of the
+    // generic engraved lighter designs: monograms, names, dates.
+    { name: 'Monogram', proj: () => base([
+        text('M W', 0, -4, 11, '#141210', ELEGANT, 0),
+        text('GROOMSMAN', 0, 7, 3.4, '#141210', ELEGANT, 0),
+      ]) },
+    { name: 'Name and date', proj: () => base([
+        text('Your Name', 0, -2, 7.5, '#141210', SCRIPT, 0),
+        text('10-16-2026', 0, 8, 3.6, '#141210', BALOO, 0),
+      ]) },
+    { name: 'Best Dad', proj: () => base([
+        shape('star', 0, -11, 8, '#b98a1c'),
+        text('BEST DAD', 0, 1, 6.5, '#141210', BALOO, 0),
+        text('EST. 2026', 0, 9.5, 3.2, '#8a6d1f', BALOO, 0),
       ]) },
     // EXACT copy of Antonio's own saved design 2b1be51380 (read back from
     // the server 2026-11-30): his photo size/position and his text size
