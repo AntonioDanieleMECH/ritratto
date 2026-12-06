@@ -1434,11 +1434,22 @@ function renderSidePrint(which, w){
   applySide(cur);
   return c;
 }
+function renderSidePreview(which){
+  if (which === side) return renderPreview();
+  const cur = snapSide();
+  applySide(sideStash[which] || { layers: [], bgColor: '', bgPhoto: null, tabColor: '' });
+  const c = renderPreview();
+  applySide(cur);
+  return c;
+}
 async function uploadDesign(draft){
-  if (side !== 'front') setSide('front');
+  // Do NOT switch the editor to the front here. The draft auto-save runs
+  // every few seconds, and switching sides in uploadDesign made the editor
+  // glitch back to the front while a customer was designing the back.
+  // Render each side from its stash and leave the current side untouched.
   const fd = new FormData();
-  fd.append('print', await canvasBlob(renderPrint(draft ? 1600 : 3200)), 'print.webp');
-  fd.append('preview', await canvasBlob(renderPreview()), 'preview.webp');
+  fd.append('print', await canvasBlob(renderSidePrint('front', draft ? 1600 : 3200)), 'print.webp');
+  fd.append('preview', await canvasBlob(renderSidePreview('front')), 'preview.webp');
   if (backing === 'plastic' && backEnabled){
     fd.append('print_back', await canvasBlob(renderSidePrint('back', draft ? 1600 : 3200)), 'back.webp');
   }
