@@ -2098,6 +2098,14 @@ def seed():
         "commission_pct, created) VALUES ('FAMIGLIA50', 50, 1, "
         "'Family and friends 50% off, handed out by Antonio personally', 0, ?)",
         (now_iso(),))
+    # Creator code KNIDLEWICK10 (Antonio, 2026-12-17): 10% off for his
+    # followers on lamps, keychains, ornaments, lighters and custom
+    # lighters; 15% commission tracked on the sale.
+    conn.execute(
+        "INSERT OR IGNORE INTO coupons (code, percent_off, active, note, "
+        "commission_pct, created) VALUES ('KNIDLEWICK10', 10, 1, "
+        "'Creator: Knidlewick - lamps/keychains/ornaments/lighters/custom lighters', 15, ?)",
+        (now_iso(),))
     conn.commit()
     conn.close()
 
