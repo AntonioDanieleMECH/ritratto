@@ -348,11 +348,14 @@ def canonical_domain():
 
 @app.after_request
 def inject_analytics(response):
-    """Add the first-party analytics beacon to every public HTML page
-    (static and server-rendered alike) without editing each template."""
+    """Add the first-party analytics beacon and the coupon pre-fill
+    script to every public HTML page (static and server-rendered
+    alike) without editing each template. Coupon pre-fill
+    (2026-12-17): ?coupon=CODE / ?code=CODE creator links store the
+    code and auto-fill it at checkout for discount + commission
+    tracking."""
     if STAGING_MODE:
         response.headers["X-Robots-Tag"] = "noindex, nofollow"
-        return response
     try:
         if request.method == "GET" and response.status_code == 200 \
                 and not request.path.startswith(("/api/", "/admin")) \
@@ -360,7 +363,9 @@ def inject_analytics(response):
             response.direct_passthrough = False
             data = response.get_data()
             if 0 < len(data) < 2_000_000 and b"</body>" in data:
-                tag = b'<script src="/analytics.js" defer></script>'
+                tag = b'<script src="/coupon-prefill.js"></script>'
+                if not STAGING_MODE:
+                    tag += b'<script src="/analytics.js" defer></script>'
                 response.set_data(data.replace(b"</body>", tag + b"</body>", 1))
     except Exception:  # noqa: BLE001 - never break a page for analytics
         pass
@@ -3684,7 +3689,9 @@ def ck_short():
     """Short link for the custom photo keychain designer (for print/QR on
     a physical keychain): adncreations.ca/ck (Antonio, 2026-11-23)."""
     track_visit("/ck")
-    return redirect("/custom-keychain.html", code=302)
+    # Preserve query (e.g. ?coupon=KNIDLEWICK10 creator links, 2026-12-17).
+    qs = request.query_string.decode("utf-8", "ignore")
+    return redirect("/custom-keychain.html" + (("?" + qs) if qs else ""), code=302)
 
 
 @app.route("/co")
@@ -4452,6 +4459,7 @@ document.getElementById('buyBtn') && document.getElementById('buyBtn').addEventL
   if (gmT && gmT.checked && gmX) payload.gift_message = gmX.value;
   var cp = document.getElementById('coupon');
   if (cp && cp.value.trim()) payload.coupon = cp.value.trim();
+  else if (window.adnCoupon && window.adnCoupon()) payload.coupon = window.adnCoupon();
   var sc = document.getElementById('shipCountry');
   if (sc) payload.ship_country = sc.value;
   try {{
