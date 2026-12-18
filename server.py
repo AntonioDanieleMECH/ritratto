@@ -2103,13 +2103,24 @@ def seed():
         "commission_pct, created) VALUES ('FAMIGLIA50', 50, 1, "
         "'Family and friends 50% off, handed out by Antonio personally', 0, ?)",
         (now_iso(),))
-    # Creator code KNIDLEWICK10 (Antonio, 2026-12-17): 10% off for his
+    # Creator code KINDLEWICK10 (Antonio, 2026-12-17): 10% off for his
     # followers on lamps, keychains, ornaments, lighters and custom
-    # lighters; 15% commission tracked on the sale.
+    # lighters; 15% commission tracked on the sale. First seeded the same
+    # day misspelled KNIDLEWICK10; creator corrected the spelling that
+    # evening, so the misspelling is deactivated below.
     conn.execute(
         "INSERT OR IGNORE INTO coupons (code, percent_off, active, note, "
-        "commission_pct, created) VALUES ('KNIDLEWICK10', 10, 1, "
+        "commission_pct, created) VALUES ('KNIDLEWICK10', 10, 0, "
         "'Creator: Knidlewick - lamps/keychains/ornaments/lighters/custom lighters', 15, ?)",
+        (now_iso(),))
+    try:
+        conn.execute("UPDATE coupons SET active=0 WHERE code='KNIDLEWICK10' AND active=1")
+    except sqlite3.OperationalError:
+        pass
+    conn.execute(
+        "INSERT OR IGNORE INTO coupons (code, percent_off, active, note, "
+        "commission_pct, created) VALUES ('KINDLEWICK10', 10, 1, "
+        "'Creator: Kindlewick - lamps/keychains/ornaments/lighters/custom lighters', 15, ?)",
         (now_iso(),))
     conn.commit()
     conn.close()
@@ -3689,7 +3700,7 @@ def ck_short():
     """Short link for the custom photo keychain designer (for print/QR on
     a physical keychain): adncreations.ca/ck (Antonio, 2026-11-23)."""
     track_visit("/ck")
-    # Preserve query (e.g. ?coupon=KNIDLEWICK10 creator links, 2026-12-17).
+    # Preserve query (e.g. ?coupon=KINDLEWICK10 creator links, 2026-12-17).
     qs = request.query_string.decode("utf-8", "ignore")
     return redirect("/custom-keychain.html" + (("?" + qs) if qs else ""), code=302)
 
